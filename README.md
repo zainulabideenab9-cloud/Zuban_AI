@@ -2,9 +2,9 @@
 
 **Roman Urdu Agentic E-Commerce Suite & Eval Engine**
 
-Zuban AI is a Python-based project intended to combine (1) a Roman Urdu evaluation and fine-tuning workflow with (2) an agentic e-commerce customer-support interface, initially targeting WhatsApp Business. This repository currently contains **Chunks 1–4: a runnable local backend scaffold with Meta webhook parsing/security, demo commerce workflows, and offline multimodal/session foundations**, not a production chatbot.
+Zuban AI is a Python-based project intended to combine (1) a Roman Urdu evaluation and fine-tuning workflow with (2) an agentic e-commerce customer-support interface, initially targeting WhatsApp Business. This repository currently contains **Chunks 1–5: a runnable local backend and offline evaluation scaffold with Meta webhook parsing/security, demo commerce workflows, and offline multimodal/session foundations**, not a production chatbot.
 
-## Current status (Chunks 1–4)
+## Current status (Chunks 1–5)
 
 Implemented:
 - FastAPI application with `GET /health`.
@@ -13,7 +13,9 @@ Implemented:
 - Optional HMAC-SHA256 validation of the raw request body using `X-Hub-Signature-256` and `WHATSAPP_APP_SECRET`; invalid/missing signatures are rejected when a secret is configured.
 - Deterministic, rule-based classification for six intents.
 - Typed evaluation score structures for Correctness, Language Understanding, and Tone (each 1–5), plus an aggregate.
-- An 18-example Roman Urdu seed file for development. It is **not** the planned 100-query benchmark and has not been validated as a representative dataset.
+- A 100-query Roman Urdu benchmark v1 across six intents (`data/eval/roman_urdu_benchmark_v1.json`). It is synthetic engineering test data, explicitly **not human-curated gold data**, and requires human review.
+- An offline evaluation runner with a deterministic rule adapter and deterministic fake judge; per-query intent/rubric scores include justification strings.
+- JSON and CSV report exports, per-intent and aggregate metrics, and base-vs-candidate delta comparison helpers. The fake judge is a transparent heuristic, not an LLM-as-a-judge.
 - SQLAlchemy commerce models for customers, products, orders, order items, returns, refunds, and complaints; SQLite is the local default and `DATABASE_URL` can point to PostgreSQL.
 - Typed commerce service results and deterministic specialist workflows for all six intents, with safe Roman Urdu fallback and human-handoff flag.
 - Text webhook events pass through intent router → specialist workflow → structured response. Sender identifiers are hashed before persistence; no phone number is stored in plaintext by the new services.
@@ -24,7 +26,7 @@ Implemented:
 - Text responses for order/return/refund/complaint intents include the Track Order, Return Item, and Talk to Human quick-reply labels.
 - Unit tests, a GitHub Actions pytest workflow, and local Docker scaffolding.
 
-Not implemented yet: live Meta app configuration and WhatsApp delivery, real ASR/TTS providers or audio media retrieval, Redis production session storage, LLM calls, LangGraph orchestration, production PostgreSQL/Redis operations, production-grade PII encryption, the full 100-query benchmark runner, LLM-as-a-judge, dashboard, fine-tuning, GCP deployment/autoscaling, and production observability. These remain roadmap items.
+Not implemented yet: live Meta app configuration and WhatsApp delivery, real ASR/TTS providers or audio media retrieval, Redis production session storage, LLM calls, LangGraph orchestration, production PostgreSQL/Redis operations, production-grade PII encryption, human review of the synthetic benchmark, calibrated live LLM-as-a-judge, dashboard visualization, fine-tuning, GCP deployment/autoscaling, and production observability. These remain roadmap items.
 
 ## Architecture (target direction)
 

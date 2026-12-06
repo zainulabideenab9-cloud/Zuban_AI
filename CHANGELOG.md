@@ -2,6 +2,18 @@
 
 All notable changes to Zuban AI are documented here.
 
+## [0.2.0] — 2026-12-06
+
+### Added
+
+- **Roman Urdu benchmark v1:** synthetic 100-query dataset across six intents with difficulty labels and expected-behavior notes; marked as requiring human review.
+- **Evaluation runner:** rule-based adapter, optional HTTP adapter stub, deterministic fake judge, Correctness/Language Understanding/Tone scoring with justifications, per-intent and aggregate metrics.
+- **Reporting:** JSON/CSV eval report export and base-vs-candidate comparison deltas.
+
+### Verification
+
+- Local stage-test: **63 tests passed**; CLI smoke evaluated 100 queries with 72% rule-adapter intent accuracy.
+
 ## [0.1.0] — 2026-12-06
 
 Initial foundation release covering Chunks 1–4.

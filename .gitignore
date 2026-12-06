@@ -21,3 +21,6 @@ Thumbs.db
 
 # Local runtime artifacts
 *.log
+
+# Generated evaluation reports (keep local run artifacts out of Git)
+reports/

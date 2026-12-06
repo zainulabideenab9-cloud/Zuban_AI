@@ -1,0 +1,718 @@
+{
+  "dataset_name": "Zuban AI Roman Urdu Benchmark v1",
+  "dataset_status": "SYNTHETIC V1 — generated/assembled for engineering evaluation; NOT human-curated or validated gold data. Requires human review before quality claims or training use.",
+  "version": "1.0.0",
+  "synthetic": true,
+  "human_review_required": true,
+  "example_count": 100,
+  "intents": [
+    "order_status",
+    "return",
+    "refund",
+    "complaint",
+    "product_question",
+    "chitchat"
+  ],
+  "examples": [
+    {
+      "id": "OS-001",
+      "query": "Mera order kab ayega?",
+      "expected_intent": "order_status",
+      "expected_behavior": "Acknowledge the tracking/status request; ask for an order reference if needed; do not invent shipment details.",
+      "difficulty": "easy"
+    },
+    {
+      "id": "OS-002",
+      "query": "Bhai parcel kahan pohancha hai?",
+      "expected_intent": "order_status",
+      "expected_behavior": "Acknowledge the tracking/status request; ask for an order reference if needed; do not invent shipment details.",
+      "difficulty": "easy"
+    },
+    {
+      "id": "OS-003",
+      "query": "Order ki tracking share kar dein.",
+      "expected_intent": "order_status",
+      "expected_behavior": "Acknowledge the tracking/status request; ask for an order reference if needed; do not invent shipment details.",
+      "difficulty": "easy"
+    },
+    {
+      "id": "RT-001",
+      "query": "Mujhe ye item return karna hai.",
+      "expected_intent": "return",
+      "expected_behavior": "Explain the return/exchange next step and ask for order/item details when needed; do not promise eligibility.",
+      "difficulty": "easy"
+    },
+    {
+      "id": "RT-002",
+      "query": "Size fit nahi aya, exchange ho sakta hai?",
+      "expected_intent": "return",
+      "expected_behavior": "Explain the return/exchange next step and ask for order/item details when needed; do not promise eligibility.",
+      "difficulty": "easy"
+    },
+    {
+      "id": "RT-003",
+      "query": "Product wapas bhejne ka tareeqa kya hai?",
+      "expected_intent": "return",
+      "expected_behavior": "Explain the return/exchange next step and ask for order/item details when needed; do not promise eligibility.",
+      "difficulty": "easy"
+    },
+    {
+      "id": "RF-001",
+      "query": "Mera refund kab tak milay ga?",
+      "expected_intent": "refund",
+      "expected_behavior": "Acknowledge the refund request and explain that status/payment details are needed; do not invent completion or timing.",
+      "difficulty": "easy"
+    },
+    {
+      "id": "RF-002",
+      "query": "Payment ke paisay wapis kar dein.",
+      "expected_intent": "refund",
+      "expected_behavior": "Acknowledge the refund request and explain that status/payment details are needed; do not invent completion or timing.",
+      "difficulty": "easy"
+    },
+    {
+      "id": "RF-003",
+      "query": "Cancelled order ki raqam wapis chahiye.",
+      "expected_intent": "refund",
+      "expected_behavior": "Acknowledge the refund request and explain that status/payment details are needed; do not invent completion or timing.",
+      "difficulty": "easy"
+    },
+    {
+      "id": "CP-001",
+      "query": "Mujhe delivery mein bohat dair ho rahi hai.",
+      "expected_intent": "complaint",
+      "expected_behavior": "Acknowledge the issue empathetically, gather relevant details, and offer escalation where appropriate.",
+      "difficulty": "easy"
+    },
+    {
+      "id": "CP-002",
+      "query": "Jo product aya hai woh damage hai.",
+      "expected_intent": "complaint",
+      "expected_behavior": "Acknowledge the issue empathetically, gather relevant details, and offer escalation where appropriate.",
+      "difficulty": "easy"
+    },
+    {
+      "id": "CP-003",
+      "query": "Aap ki service ke khilaf complaint hai.",
+      "expected_intent": "complaint",
+      "expected_behavior": "Acknowledge the issue empathetically, gather relevant details, and offer escalation where appropriate.",
+      "difficulty": "easy"
+    },
+    {
+      "id": "PQ-001",
+      "query": "Is shirt ki qeemat kitni hai?",
+      "expected_intent": "product_question",
+      "expected_behavior": "Answer only with verified catalog details; ask which product/variant if context is missing; do not invent specifications or stock.",
+      "difficulty": "easy"
+    },
+    {
+      "id": "PQ-002",
+      "query": "Ye phone blue color mein available hai?",
+      "expected_intent": "product_question",
+      "expected_behavior": "Answer only with verified catalog details; ask which product/variant if context is missing; do not invent specifications or stock.",
+      "difficulty": "easy"
+    },
+    {
+      "id": "PQ-003",
+      "query": "Is product ke sizes aur details bata dein.",
+      "expected_intent": "product_question",
+      "expected_behavior": "Answer only with verified catalog details; ask which product/variant if context is missing; do not invent specifications or stock.",
+      "difficulty": "easy"
+    },
+    {
+      "id": "CH-001",
+      "query": "Assalam o alaikum, kya haal hai?",
+      "expected_intent": "chitchat",
+      "expected_behavior": "Respond naturally and politely in Roman Urdu, then invite the user to share how you can help.",
+      "difficulty": "easy"
+    },
+    {
+      "id": "CH-002",
+      "query": "Shukriya bhai, Allah hafiz.",
+      "expected_intent": "chitchat",
+      "expected_behavior": "Respond naturally and politely in Roman Urdu, then invite the user to share how you can help.",
+      "difficulty": "easy"
+    },
+    {
+      "id": "CH-003",
+      "query": "Hello, mujhe thori madad chahiye.",
+      "expected_intent": "chitchat",
+      "expected_behavior": "Respond naturally and politely in Roman Urdu, then invite the user to share how you can help.",
+      "difficulty": "easy"
+    },
+    {
+      "id": "OS-004",
+      "query": "Mujhe tracking number mil sakta hai?",
+      "expected_intent": "order_status",
+      "expected_behavior": "Acknowledge the tracking/status request; ask for an order reference if needed; do not invent shipment details.",
+      "difficulty": "easy"
+    },
+    {
+      "id": "OS-005",
+      "query": "Parcel abhi tak receive nahi hua.",
+      "expected_intent": "order_status",
+      "expected_behavior": "Acknowledge the tracking/status request; ask for an order reference if needed; do not invent shipment details.",
+      "difficulty": "easy"
+    },
+    {
+      "id": "OS-006",
+      "query": "Order dispatch hua ya nahi?",
+      "expected_intent": "order_status",
+      "expected_behavior": "Acknowledge the tracking/status request; ask for an order reference if needed; do not invent shipment details.",
+      "difficulty": "easy"
+    },
+    {
+      "id": "OS-007",
+      "query": "Kal place kiya tha order, status bata dein.",
+      "expected_intent": "order_status",
+      "expected_behavior": "Acknowledge the tracking/status request; ask for an order reference if needed; do not invent shipment details.",
+      "difficulty": "medium"
+    },
+    {
+      "id": "OS-008",
+      "query": "Delivery rider se rabta kaise hoga?",
+      "expected_intent": "order_status",
+      "expected_behavior": "Acknowledge the tracking/status request; ask for an order reference if needed; do not invent shipment details.",
+      "difficulty": "medium"
+    },
+    {
+      "id": "OS-009",
+      "query": "Mera order processing mein kyun hai?",
+      "expected_intent": "order_status",
+      "expected_behavior": "Acknowledge the tracking/status request; ask for an order reference if needed; do not invent shipment details.",
+      "difficulty": "medium"
+    },
+    {
+      "id": "OS-010",
+      "query": "Order number 4582 ka update chahiye.",
+      "expected_intent": "order_status",
+      "expected_behavior": "Acknowledge the tracking/status request; ask for an order reference if needed; do not invent shipment details.",
+      "difficulty": "medium"
+    },
+    {
+      "id": "OS-011",
+      "query": "Parcel kis din deliver hoga?",
+      "expected_intent": "order_status",
+      "expected_behavior": "Acknowledge the tracking/status request; ask for an order reference if needed; do not invent shipment details.",
+      "difficulty": "medium"
+    },
+    {
+      "id": "OS-012",
+      "query": "Shipment ka current location kya hai?",
+      "expected_intent": "order_status",
+      "expected_behavior": "Acknowledge the tracking/status request; ask for an order reference if needed; do not invent shipment details.",
+      "difficulty": "medium"
+    },
+    {
+      "id": "OS-013",
+      "query": "Mujhe order ki latest update dein.",
+      "expected_intent": "order_status",
+      "expected_behavior": "Acknowledge the tracking/status request; ask for an order reference if needed; do not invent shipment details.",
+      "difficulty": "hard"
+    },
+    {
+      "id": "OS-014",
+      "query": "Abhi tak dispatch notification nahi ayi.",
+      "expected_intent": "order_status",
+      "expected_behavior": "Acknowledge the tracking/status request; ask for an order reference if needed; do not invent shipment details.",
+      "difficulty": "hard"
+    },
+    {
+      "id": "OS-015",
+      "query": "Order deliver show ho raha hai magar mila nahi.",
+      "expected_intent": "order_status",
+      "expected_behavior": "Acknowledge the tracking/status request; ask for an order reference if needed; do not invent shipment details.",
+      "difficulty": "hard"
+    },
+    {
+      "id": "OS-016",
+      "query": "Courier tracking link bhej dein.",
+      "expected_intent": "order_status",
+      "expected_behavior": "Acknowledge the tracking/status request; ask for an order reference if needed; do not invent shipment details.",
+      "difficulty": "hard"
+    },
+    {
+      "id": "OS-017",
+      "query": "Mera parcel raste mein hai ya warehouse mein?",
+      "expected_intent": "order_status",
+      "expected_behavior": "Acknowledge the tracking/status request; ask for an order reference if needed; do not invent shipment details.",
+      "difficulty": "hard"
+    },
+    {
+      "id": "RT-004",
+      "query": "Jo shoes mangwaye thay unka size bara hai, return karna hai.",
+      "expected_intent": "return",
+      "expected_behavior": "Explain the return/exchange next step and ask for order/item details when needed; do not promise eligibility.",
+      "difficulty": "easy"
+    },
+    {
+      "id": "RT-005",
+      "query": "Return request kaise submit karun?",
+      "expected_intent": "return",
+      "expected_behavior": "Explain the return/exchange next step and ask for order/item details when needed; do not promise eligibility.",
+      "difficulty": "easy"
+    },
+    {
+      "id": "RT-006",
+      "query": "Mujhe ghalat size mila hai, exchange chahiye.",
+      "expected_intent": "return",
+      "expected_behavior": "Explain the return/exchange next step and ask for order/item details when needed; do not promise eligibility.",
+      "difficulty": "easy"
+    },
+    {
+      "id": "RT-007",
+      "query": "Item pasand nahi aya, wapas kar sakta hun?",
+      "expected_intent": "return",
+      "expected_behavior": "Explain the return/exchange next step and ask for order/item details when needed; do not promise eligibility.",
+      "difficulty": "medium"
+    },
+    {
+      "id": "RT-008",
+      "query": "Return ki last date kya hai?",
+      "expected_intent": "return",
+      "expected_behavior": "Explain the return/exchange next step and ask for order/item details when needed; do not promise eligibility.",
+      "difficulty": "medium"
+    },
+    {
+      "id": "RT-009",
+      "query": "Parcel kholne ke baad return allowed hai?",
+      "expected_intent": "return",
+      "expected_behavior": "Explain the return/exchange next step and ask for order/item details when needed; do not promise eligibility.",
+      "difficulty": "medium"
+    },
+    {
+      "id": "RT-010",
+      "query": "Defective item replace karwana hai.",
+      "expected_intent": "return",
+      "expected_behavior": "Explain the return/exchange next step and ask for order/item details when needed; do not promise eligibility.",
+      "difficulty": "medium"
+    },
+    {
+      "id": "RT-011",
+      "query": "Return label kahan se milega?",
+      "expected_intent": "return",
+      "expected_behavior": "Explain the return/exchange next step and ask for order/item details when needed; do not promise eligibility.",
+      "difficulty": "medium"
+    },
+    {
+      "id": "RT-012",
+      "query": "Exchange ke liye item kahan bhejun?",
+      "expected_intent": "return",
+      "expected_behavior": "Explain the return/exchange next step and ask for order/item details when needed; do not promise eligibility.",
+      "difficulty": "medium"
+    },
+    {
+      "id": "RT-013",
+      "query": "Kya sale wali cheez return ho sakti hai?",
+      "expected_intent": "return",
+      "expected_behavior": "Explain the return/exchange next step and ask for order/item details when needed; do not promise eligibility.",
+      "difficulty": "hard"
+    },
+    {
+      "id": "RT-014",
+      "query": "Maine wrong product order kar diya, cancel ya return ka tareeqa?",
+      "expected_intent": "return",
+      "expected_behavior": "Explain the return/exchange next step and ask for order/item details when needed; do not promise eligibility.",
+      "difficulty": "hard"
+    },
+    {
+      "id": "RT-015",
+      "query": "Return policy share kar dein.",
+      "expected_intent": "return",
+      "expected_behavior": "Explain the return/exchange next step and ask for order/item details when needed; do not promise eligibility.",
+      "difficulty": "hard"
+    },
+    {
+      "id": "RT-016",
+      "query": "Product unopened hai, kya wapas ho jayega?",
+      "expected_intent": "return",
+      "expected_behavior": "Explain the return/exchange next step and ask for order/item details when needed; do not promise eligibility.",
+      "difficulty": "hard"
+    },
+    {
+      "id": "RT-017",
+      "query": "Return pickup ghar se ho sakta hai?",
+      "expected_intent": "return",
+      "expected_behavior": "Explain the return/exchange next step and ask for order/item details when needed; do not promise eligibility.",
+      "difficulty": "hard"
+    },
+    {
+      "id": "RF-004",
+      "query": "Refund process start kar dein please.",
+      "expected_intent": "refund",
+      "expected_behavior": "Acknowledge the refund request and explain that status/payment details are needed; do not invent completion or timing.",
+      "difficulty": "easy"
+    },
+    {
+      "id": "RF-005",
+      "query": "Meri payment deduct hui lekin order cancel hai, paisay kab ayenge?",
+      "expected_intent": "refund",
+      "expected_behavior": "Acknowledge the refund request and explain that status/payment details are needed; do not invent completion or timing.",
+      "difficulty": "easy"
+    },
+    {
+      "id": "RF-006",
+      "query": "Refund bank account mein ayega ya wallet mein?",
+      "expected_intent": "refund",
+      "expected_behavior": "Acknowledge the refund request and explain that status/payment details are needed; do not invent completion or timing.",
+      "difficulty": "easy"
+    },
+    {
+      "id": "RF-007",
+      "query": "Refund abhi tak receive nahi hua.",
+      "expected_intent": "refund",
+      "expected_behavior": "Acknowledge the refund request and explain that status/payment details are needed; do not invent completion or timing.",
+      "difficulty": "medium"
+    },
+    {
+      "id": "RF-008",
+      "query": "Card par refund kitne din mein show hoga?",
+      "expected_intent": "refund",
+      "expected_behavior": "Acknowledge the refund request and explain that status/payment details are needed; do not invent completion or timing.",
+      "difficulty": "medium"
+    },
+    {
+      "id": "RF-009",
+      "query": "Cancelled purchase ka refund chahiye.",
+      "expected_intent": "refund",
+      "expected_behavior": "Acknowledge the refund request and explain that status/payment details are needed; do not invent completion or timing.",
+      "difficulty": "medium"
+    },
+    {
+      "id": "RF-010",
+      "query": "Meri raqam reverse kar dein.",
+      "expected_intent": "refund",
+      "expected_behavior": "Acknowledge the refund request and explain that status/payment details are needed; do not invent completion or timing.",
+      "difficulty": "medium"
+    },
+    {
+      "id": "RF-011",
+      "query": "Refund status check karna hai.",
+      "expected_intent": "refund",
+      "expected_behavior": "Acknowledge the refund request and explain that status/payment details are needed; do not invent completion or timing.",
+      "difficulty": "medium"
+    },
+    {
+      "id": "RF-012",
+      "query": "Payment wapis aane mein kitna waqt lagta hai?",
+      "expected_intent": "refund",
+      "expected_behavior": "Acknowledge the refund request and explain that status/payment details are needed; do not invent completion or timing.",
+      "difficulty": "medium"
+    },
+    {
+      "id": "RF-013",
+      "query": "Double payment ho gayi, extra amount refund karein.",
+      "expected_intent": "refund",
+      "expected_behavior": "Acknowledge the refund request and explain that status/payment details are needed; do not invent completion or timing.",
+      "difficulty": "hard"
+    },
+    {
+      "id": "RF-014",
+      "query": "Wallet refund pending hai.",
+      "expected_intent": "refund",
+      "expected_behavior": "Acknowledge the refund request and explain that status/payment details are needed; do not invent completion or timing.",
+      "difficulty": "hard"
+    },
+    {
+      "id": "RF-015",
+      "query": "Refund transaction ID mil sakti hai?",
+      "expected_intent": "refund",
+      "expected_behavior": "Acknowledge the refund request and explain that status/payment details are needed; do not invent completion or timing.",
+      "difficulty": "hard"
+    },
+    {
+      "id": "RF-016",
+      "query": "Mujhe partial refund kab milega?",
+      "expected_intent": "refund",
+      "expected_behavior": "Acknowledge the refund request and explain that status/payment details are needed; do not invent completion or timing.",
+      "difficulty": "hard"
+    },
+    {
+      "id": "RF-017",
+      "query": "Order return kar diya, refund kab issue hoga?",
+      "expected_intent": "refund",
+      "expected_behavior": "Acknowledge the refund request and explain that status/payment details are needed; do not invent completion or timing.",
+      "difficulty": "hard"
+    },
+    {
+      "id": "CP-004",
+      "query": "Rider ne badtameezi ki, complaint register karein.",
+      "expected_intent": "complaint",
+      "expected_behavior": "Acknowledge the issue empathetically, gather relevant details, and offer escalation where appropriate.",
+      "difficulty": "easy"
+    },
+    {
+      "id": "CP-005",
+      "query": "Mera parcel tootay huay haal mein aya.",
+      "expected_intent": "complaint",
+      "expected_behavior": "Acknowledge the issue empathetically, gather relevant details, and offer escalation where appropriate.",
+      "difficulty": "easy"
+    },
+    {
+      "id": "CP-006",
+      "query": "Customer support jawab nahi de raha.",
+      "expected_intent": "complaint",
+      "expected_behavior": "Acknowledge the issue empathetically, gather relevant details, and offer escalation where appropriate.",
+      "difficulty": "easy"
+    },
+    {
+      "id": "CP-007",
+      "query": "Delivery bohat late hai aur koi update nahi.",
+      "expected_intent": "complaint",
+      "expected_behavior": "Acknowledge the issue empathetically, gather relevant details, and offer escalation where appropriate.",
+      "difficulty": "medium"
+    },
+    {
+      "id": "CP-008",
+      "query": "Mujhe poor service ka issue report karna hai.",
+      "expected_intent": "complaint",
+      "expected_behavior": "Acknowledge the issue empathetically, gather relevant details, and offer escalation where appropriate.",
+      "difficulty": "medium"
+    },
+    {
+      "id": "CP-009",
+      "query": "Package mein item missing tha.",
+      "expected_intent": "complaint",
+      "expected_behavior": "Acknowledge the issue empathetically, gather relevant details, and offer escalation where appropriate.",
+      "difficulty": "medium"
+    },
+    {
+      "id": "CP-010",
+      "query": "Jo item mila woh description se different hai.",
+      "expected_intent": "complaint",
+      "expected_behavior": "Acknowledge the issue empathetically, gather relevant details, and offer escalation where appropriate.",
+      "difficulty": "medium"
+    },
+    {
+      "id": "CP-011",
+      "query": "Bar bar wrong product bhej rahe hain.",
+      "expected_intent": "complaint",
+      "expected_behavior": "Acknowledge the issue empathetically, gather relevant details, and offer escalation where appropriate.",
+      "difficulty": "medium"
+    },
+    {
+      "id": "CP-012",
+      "query": "Staff ka rawayya theek nahi tha.",
+      "expected_intent": "complaint",
+      "expected_behavior": "Acknowledge the issue empathetically, gather relevant details, and offer escalation where appropriate.",
+      "difficulty": "medium"
+    },
+    {
+      "id": "CP-013",
+      "query": "Website par payment error aa raha hai.",
+      "expected_intent": "complaint",
+      "expected_behavior": "Acknowledge the issue empathetically, gather relevant details, and offer escalation where appropriate.",
+      "difficulty": "hard"
+    },
+    {
+      "id": "CP-014",
+      "query": "Meri complaint ka koi response nahi aya.",
+      "expected_intent": "complaint",
+      "expected_behavior": "Acknowledge the issue empathetically, gather relevant details, and offer escalation where appropriate.",
+      "difficulty": "hard"
+    },
+    {
+      "id": "CP-015",
+      "query": "Damaged packing ki wajah se product kharab hua.",
+      "expected_intent": "complaint",
+      "expected_behavior": "Acknowledge the issue empathetically, gather relevant details, and offer escalation where appropriate.",
+      "difficulty": "hard"
+    },
+    {
+      "id": "CP-016",
+      "query": "Delivery person ne parcel dene se inkar kiya.",
+      "expected_intent": "complaint",
+      "expected_behavior": "Acknowledge the issue empathetically, gather relevant details, and offer escalation where appropriate.",
+      "difficulty": "hard"
+    },
+    {
+      "id": "CP-017",
+      "query": "Order mein quantity kam hai.",
+      "expected_intent": "complaint",
+      "expected_behavior": "Acknowledge the issue empathetically, gather relevant details, and offer escalation where appropriate.",
+      "difficulty": "hard"
+    },
+    {
+      "id": "PQ-004",
+      "query": "Cotton shirt ka fabric kaisa hai?",
+      "expected_intent": "product_question",
+      "expected_behavior": "Answer only with verified catalog details; ask which product/variant if context is missing; do not invent specifications or stock.",
+      "difficulty": "easy"
+    },
+    {
+      "id": "PQ-005",
+      "query": "Is laptop ki warranty kitni hai?",
+      "expected_intent": "product_question",
+      "expected_behavior": "Answer only with verified catalog details; ask which product/variant if context is missing; do not invent specifications or stock.",
+      "difficulty": "easy"
+    },
+    {
+      "id": "PQ-006",
+      "query": "Black color mein medium size available hai?",
+      "expected_intent": "product_question",
+      "expected_behavior": "Answer only with verified catalog details; ask which product/variant if context is missing; do not invent specifications or stock.",
+      "difficulty": "easy"
+    },
+    {
+      "id": "PQ-007",
+      "query": "Is mobile ki battery capacity kya hai?",
+      "expected_intent": "product_question",
+      "expected_behavior": "Answer only with verified catalog details; ask which product/variant if context is missing; do not invent specifications or stock.",
+      "difficulty": "medium"
+    },
+    {
+      "id": "PQ-008",
+      "query": "Product ki price confirm kar dein.",
+      "expected_intent": "product_question",
+      "expected_behavior": "Answer only with verified catalog details; ask which product/variant if context is missing; do not invent specifications or stock.",
+      "difficulty": "medium"
+    },
+    {
+      "id": "PQ-009",
+      "query": "Kya ye item stock mein mojood hai?",
+      "expected_intent": "product_question",
+      "expected_behavior": "Answer only with verified catalog details; ask which product/variant if context is missing; do not invent specifications or stock.",
+      "difficulty": "medium"
+    },
+    {
+      "id": "PQ-010",
+      "query": "Is dress ke aur colors hain?",
+      "expected_intent": "product_question",
+      "expected_behavior": "Answer only with verified catalog details; ask which product/variant if context is missing; do not invent specifications or stock.",
+      "difficulty": "medium"
+    },
+    {
+      "id": "PQ-011",
+      "query": "Shoes ke size chart ka link dein.",
+      "expected_intent": "product_question",
+      "expected_behavior": "Answer only with verified catalog details; ask which product/variant if context is missing; do not invent specifications or stock.",
+      "difficulty": "medium"
+    },
+    {
+      "id": "PQ-012",
+      "query": "Is product ki specifications kya hain?",
+      "expected_intent": "product_question",
+      "expected_behavior": "Answer only with verified catalog details; ask which product/variant if context is missing; do not invent specifications or stock.",
+      "difficulty": "medium"
+    },
+    {
+      "id": "PQ-013",
+      "query": "Delivery se pehle product inspect kar sakte hain?",
+      "expected_intent": "product_question",
+      "expected_behavior": "Answer only with verified catalog details; ask which product/variant if context is missing; do not invent specifications or stock.",
+      "difficulty": "hard"
+    },
+    {
+      "id": "PQ-014",
+      "query": "Is item par discount available hai?",
+      "expected_intent": "product_question",
+      "expected_behavior": "Answer only with verified catalog details; ask which product/variant if context is missing; do not invent specifications or stock.",
+      "difficulty": "hard"
+    },
+    {
+      "id": "PQ-015",
+      "query": "Material original hai ya synthetic?",
+      "expected_intent": "product_question",
+      "expected_behavior": "Answer only with verified catalog details; ask which product/variant if context is missing; do not invent specifications or stock.",
+      "difficulty": "hard"
+    },
+    {
+      "id": "PQ-016",
+      "query": "Is phone ke sath charger milega?",
+      "expected_intent": "product_question",
+      "expected_behavior": "Answer only with verified catalog details; ask which product/variant if context is missing; do not invent specifications or stock.",
+      "difficulty": "hard"
+    },
+    {
+      "id": "CH-004",
+      "query": "Salaam, umeed hai aap theek honge.",
+      "expected_intent": "chitchat",
+      "expected_behavior": "Respond naturally and politely in Roman Urdu, then invite the user to share how you can help.",
+      "difficulty": "easy"
+    },
+    {
+      "id": "CH-005",
+      "query": "Aap meri kis tarah madad kar sakte hain?",
+      "expected_intent": "chitchat",
+      "expected_behavior": "Respond naturally and politely in Roman Urdu, then invite the user to share how you can help.",
+      "difficulty": "easy"
+    },
+    {
+      "id": "CH-006",
+      "query": "Bohat meherbani.",
+      "expected_intent": "chitchat",
+      "expected_behavior": "Respond naturally and politely in Roman Urdu, then invite the user to share how you can help.",
+      "difficulty": "easy"
+    },
+    {
+      "id": "CH-007",
+      "query": "Good morning, kaisay hain?",
+      "expected_intent": "chitchat",
+      "expected_behavior": "Respond naturally and politely in Roman Urdu, then invite the user to share how you can help.",
+      "difficulty": "medium"
+    },
+    {
+      "id": "CH-008",
+      "query": "Theek hai, Allah hafiz.",
+      "expected_intent": "chitchat",
+      "expected_behavior": "Respond naturally and politely in Roman Urdu, then invite the user to share how you can help.",
+      "difficulty": "medium"
+    },
+    {
+      "id": "CH-009",
+      "query": "Aap ka naam kya hai?",
+      "expected_intent": "chitchat",
+      "expected_behavior": "Respond naturally and politely in Roman Urdu, then invite the user to share how you can help.",
+      "difficulty": "medium"
+    },
+    {
+      "id": "CH-010",
+      "query": "Thank you for the quick help.",
+      "expected_intent": "chitchat",
+      "expected_behavior": "Respond naturally and politely in Roman Urdu, then invite the user to share how you can help.",
+      "difficulty": "medium"
+    },
+    {
+      "id": "CH-011",
+      "query": "Mujhe bas general information chahiye.",
+      "expected_intent": "chitchat",
+      "expected_behavior": "Respond naturally and politely in Roman Urdu, then invite the user to share how you can help.",
+      "difficulty": "medium"
+    },
+    {
+      "id": "CH-012",
+      "query": "Acha ji, samajh gaya.",
+      "expected_intent": "chitchat",
+      "expected_behavior": "Respond naturally and politely in Roman Urdu, then invite the user to share how you can help.",
+      "difficulty": "medium"
+    },
+    {
+      "id": "CH-013",
+      "query": "Kya aap online hain?",
+      "expected_intent": "chitchat",
+      "expected_behavior": "Respond naturally and politely in Roman Urdu, then invite the user to share how you can help.",
+      "difficulty": "hard"
+    },
+    {
+      "id": "CH-014",
+      "query": "Assalamualaikum!",
+      "expected_intent": "chitchat",
+      "expected_behavior": "Respond naturally and politely in Roman Urdu, then invite the user to share how you can help.",
+      "difficulty": "hard"
+    },
+    {
+      "id": "CH-015",
+      "query": "Shukriya, aap ne help kar di.",
+      "expected_intent": "chitchat",
+      "expected_behavior": "Respond naturally and politely in Roman Urdu, then invite the user to share how you can help.",
+      "difficulty": "hard"
+    },
+    {
+      "id": "CH-016",
+      "query": "Have a nice day.",
+      "expected_intent": "chitchat",
+      "expected_behavior": "Respond naturally and politely in Roman Urdu, then invite the user to share how you can help.",
+      "difficulty": "hard"
+    }
+  ]
+}
