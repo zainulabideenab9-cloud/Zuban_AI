@@ -38,3 +38,24 @@ Initial foundation release covering Chunks 1–4.
 - Added `JobConfig`, a fake trainer that writes metadata only, and a Hugging Face trainer placeholder that does not train or download weights.
 - Added configurable evaluation threshold gating for candidate model approval/rejection and a `zuban_ai.finetuning.cli` command group.
 - Real LoRA/QLoRA training, GPU execution, production registry operations, and model deployment remain planned.
+
+
+## Chunk 7 — production-hardening foundation
+
+### Added
+
+- Opaque `X-Request-ID` propagation and structured JSON request logging with an allowlist of safe metadata; request content, phone numbers, signatures, tokens, and secrets are excluded.
+- `/health/live` and `/health/ready`; readiness checks a database session (`SELECT 1`) and local model-registry file presence without third-party network calls.
+- PII encryption Protocol and local/test AES-GCM helper that accepts only environment-provided base64 test key material.
+- Configurable process-local sliding-window webhook rate limiter (`WEBHOOK_RATE_LIMIT_PER_MINUTE`); signature validation runs before rate limiting.
+- Docker and GCP Cloud Run operational runbook; Ruff and pytest-cov configuration.
+
+### Not yet implemented / verified
+
+- Production key management, GCP Secret Manager/KMS integration, key rotation, distributed rate limiting, centralized log shipping, production monitoring, and live GCP deployment.
+- The AES-GCM helper is local/test-only; it does not establish production encryption-at-rest or in-transit compliance.
+- No CI workflow file is included in the Chunk 7 change archive.
+
+### Verification
+
+- Pending execution of the complete local test suite for this chunk.

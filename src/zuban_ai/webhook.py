@@ -3,8 +3,11 @@ import hashlib
 import hmac
 from datetime import datetime, timezone
 from typing import Any
+
 from pydantic import ValidationError
+
 from zuban_ai.schemas import MetaWebhookEnvelope, ParsedWhatsAppEvent
+
 
 def valid_meta_signature(raw_body: bytes, signature: str | None, app_secret: str) -> bool:
     """Compare Meta's X-Hub-Signature-256 header without exposing either value."""

@@ -6,11 +6,11 @@ import pytest
 from fastapi.testclient import TestClient
 
 from zuban_ai import main
+from zuban_ai.commerce import seed_demo_data
 from zuban_ai.config import get_settings
 from zuban_ai.database import create_tables, get_session_factory, reset_database_caches
-from zuban_ai.commerce import seed_demo_data
 from zuban_ai.outbound import build_audio_payload, build_quick_reply_payload, build_text_payload
-from zuban_ai.providers import ASRResult, FakeASR, FakeTTS, UnavailableASR
+from zuban_ai.providers import FakeASR, FakeTTS, UnavailableASR
 from zuban_ai.sessions import InMemorySessionStore
 
 FIXTURES = Path(__file__).parent / "fixtures"

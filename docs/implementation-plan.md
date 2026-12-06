@@ -1,6 +1,6 @@
 # Zuban AI — Implementation Plan
 
-This plan translates the supplied PRD, project definition, and functional/non-functional requirements into incremental, testable chunks. Status refers to this repository after **Chunk 5 benchmark/evaluation engine**.
+This plan translates the supplied PRD, project definition, and functional/non-functional requirements into incremental, testable chunks. Status refers to this repository after **Chunk 7 production-hardening foundation**.
 
 ## Chunk roadmap
 
@@ -12,13 +12,13 @@ This plan translates the supplied PRD, project definition, and functional/non-fu
 | **4 — Multimodal and conversational UX (local foundations complete)** | ASR/TTS Protocols with offline fake/unavailable adapters; audio-event ASR routing with safe low-confidence fallback; pure text/interactive/audio payload builders; quick-reply labels in commerce responses; hashed-sender in-memory session store with configurable TTL and Redis-ready interface. | Partial support: FR-01, FR-02, FR-03, FR-04; NFR-05, NFR-09. | Fake-ASR success/unavailable paths, payload shape, session retention/expiry, and webhook regressions pass offline tests. No real speech provider, media retrieval, outbound delivery, or accuracy/latency claim. |
 | **5 — Benchmark and evaluation engine (local synthetic v1 complete)** | Add a synthetic 100-query benchmark across six intents; deterministic rule adapter and fake judge; per-query rubric justifications; JSON/CSV exports; per-intent/aggregate metrics; base-vs-candidate delta helper. | FR-08, FR-09, FR-10. | Offline tests verify dataset shape, scoring, comparison deltas, and report exports. Dataset still needs human review; no calibrated LLM judge or dashboard. |
 | **6 — Fine-tuning workflow (foundation implemented)** | Human-verified-example curation to JSONL with phone-like redaction and sender-ID hashing; typed local JSON model registry; JobConfig; metadata-only fake trainer; Hugging Face trainer stub; configurable evaluation gate and CLI. | FR-11; supports FR-10 and NFR-02. | Offline tests verify verification filtering, PII handling, JSONL schema, fake manifest, registry round-trip, and gate decisions. No real training, GPU execution, model downloads, or production registry. |
-| **7 — Production hardening and deployment** | Encrypt PII at rest and in transit; managed secrets; async/concurrency and latency testing; stateless service/session design; centralized trace/logging; GCP deployment and autoscaling; operational runbooks. | NFR-02, NFR-03, NFR-04, NFR-06, NFR-07, NFR-08, NFR-09, NFR-11, NFR-12. | Security review, load/latency tests, deployment checks, monitoring and coverage/lint gates. |
+| **7 — Production hardening foundation (local implementation)** | Request trace IDs and safe structured JSON logs; liveness/readiness checks; local/test AES-GCM interface; process-local webhook rate limit; deployment runbook; Ruff/coverage configuration. | NFR-02, NFR-03, NFR-06, NFR-07, NFR-08, NFR-11, NFR-12. | Offline tests cover trace propagation, readiness dependencies, test-key encryption, rate limiting and regressions. Production KMS, distributed limiting, centralized log shipping, load tests, live deployment and autoscaling remain planned. |
 
 ## Requirement traceability
 
 ### Functional requirements
 
-| ID | Requirement summary | Chunk | Current status after Chunk 6 |
+| ID | Requirement summary | Chunk | Current status after Chunk 7 |
 |---|---|---:|---|
 | FR-01 | Receive text/audio messages via WhatsApp webhook | 1, 2, 4 | **Local webhook slice implemented** — parses Meta envelope text/audio messages and retains Chunk 1 payload compatibility; no live Meta app activation or message delivery. |
 | FR-02 | Transcribe voice notes with ASR | 4 | **Interface/fake only** — audio events call an ASR Protocol; default adapter is unavailable and tests use synthetic fake transcripts. No real ASR provider, media retrieval, or accuracy claim. |
@@ -27,14 +27,14 @@ This plan translates the supplied PRD, project definition, and functional/non-fu
 | FR-05 | Classify Roman Urdu into six intents | 1, 3 | **Partial** — deterministic keyword/rule router; no model and no 90% benchmark claim. |
 | FR-06 | Route to specialized sub-agents | 3 | **Partial** — six deterministic specialist workflow functions are wired after the router; full LangGraph orchestration remains planned. |
 | FR-07 | Query internal e-commerce database | 3 | **Local demo slice implemented** — SQLAlchemy models and services with synthetic SQLite data; production integration remains planned. |
-| FR-08 | Execute 100-query Roman Urdu benchmark | 1, 5 | **Seed only** — 18 examples supplied; no 100-query runner. |
-| FR-09 | Score correctness, language, and tone | 1, 5 | **Structure only** — typed 1–5 scores and aggregate calculation; no LLM-as-a-judge or generated justifications. |
-| FR-10 | Visual base-vs-fine-tuned comparison report | 5 | Planned — no dashboard or model comparison. |
+| FR-08 | Execute 100-query Roman Urdu benchmark | 1, 5 | **Synthetic v1 implemented** — 100 queries, six intents and offline runner; human review remains required. |
+| FR-09 | Score correctness, language, and tone | 1, 5 | **Deterministic rubric implemented** — Correctness, Language Understanding and Tone scores with justifications; no live LLM judge. |
+| FR-10 | Visual base-vs-fine-tuned comparison report | 5 | **Partial** — JSON/CSV reports and numeric comparison deltas; dashboard visualization remains planned. |
 | FR-11 | Admin-triggered LoRA/QLoRA fine-tuning | 6 | **Workflow foundation only** — verified-example curation, local model registry, fake trainer, Hugging Face stub, and evaluation gate exist. Real LoRA/QLoRA training and admin production controls remain planned. |
 
 ### Non-functional requirements
 
-| ID | Requirement summary | Chunk | Current status after Chunk 6 |
+| ID | Requirement summary | Chunk | Current status after Chunk 7 |
 |---|---|---:|---|
 | NFR-01 | Verify Meta webhook signatures | 2 | **Local verification logic implemented** — GET handshake token comparison and POST HMAC-SHA256 validation when `WHATSAPP_APP_SECRET` is configured; live provider configuration remains planned. |
 | NFR-02 | Encrypt PII at rest and in transit | 7 | Planned — sender IDs are hashed and free-text phone-like digit sequences are redacted in new persistence paths; encryption at rest/in transit is not implemented. |
@@ -46,8 +46,8 @@ This plan translates the supplied PRD, project definition, and functional/non-fu
 | NFR-08 | GCP autoscaling | 7 | Planned — no GCP deployment. |
 | NFR-09 | Stateless application with DB/Redis session state | 3, 4, 7 | **Partial** — local SQLAlchemy commerce persistence and process-local in-memory TTL sessions behind a SessionStore Protocol; Redis persistence and multi-instance consistency remain planned. |
 | NFR-10 | Safe fallback and human handoff | 3, 7 | **Local workflow implemented** — unknown records/errors return predefined Roman Urdu fallback with handoff flag; no live human routing. |
-| NFR-11 | Centralized logging and trace IDs | 7 | Planned — no centralized observability integration. |
-| NFR-12 | PEP 8, type hints, unit tests, >80% coverage | 1, 7 | **Partial** — typed scaffold and pytest unit tests/CI; coverage threshold and lint gate not yet configured. |
+| NFR-11 | Centralized logging and trace IDs | 7 | **Partial** — request IDs and safe structured JSON request logs; centralized log aggregation/monitoring remains planned. |
+| NFR-12 | PEP 8, type hints, unit tests, >80% coverage | 1, 7 | **Partial** — typed scaffold, pytest tests, Ruff configuration and 80% coverage threshold configured; local coverage measured 80.77% on this chunk; CI lint/coverage enforcement remains unconfigured. |
 
 ## Design notes and acceptance boundaries
 
@@ -79,3 +79,8 @@ Chunk 5 adds `data/eval/roman_urdu_benchmark_v1.json` with exactly 100 synthetic
 ## Chunk 6 acceptance boundary
 
 Chunk 6 adds an offline fine-tuning workflow foundation, not a training implementation. Curation rejects records unless `human_verified` is exactly `true`, redacts phone-like sequences from text fields, and stores sender IDs only as SHA-256 hashes in the source metadata. Output JSONL records contain `instruction`, `input`, `output`, `intent`, and `source`. The local JSON registry uses typed records and includes only explicitly marked synthetic demo entries. `FakeTrainer` writes a manifest with `training_performed: false` and `weights_created: false`; `HuggingFaceTrainer` is a guarded stub and never downloads a model or starts a job. The evaluation gate updates candidate status using configurable intent-accuracy and rubric-aggregate thresholds and records rejection reasons. Real LoRA/QLoRA training, GPU runs, human-reviewed data operations, production registry storage, and model deployment remain planned.
+
+
+## Chunk 7 acceptance boundary
+
+Chunk 7 provides local hardening primitives, not a production security certification. Request logging emits only method, path, status, duration, and opaque trace ID; it does not log request/response bodies, headers, phone numbers, sender IDs, tokens, or webhook signatures. `/health/ready` checks a database session with `SELECT 1` and local model-registry file presence. The webhook limiter is process-local and keyed by client IP; it is not coordinated across Cloud Run instances. The AES-GCM implementation is explicitly local/test-only and obtains base64 key material from `ZUBAN_TEST_ENCRYPTION_KEY`; production GCP Secret Manager/KMS integration, rotation, IAM, and managed encryption remain planned. Docker and Cloud Run steps are documentation only. No live GCP deployment, load test, production key setup, centralized log export, or autoscaling validation has been performed.

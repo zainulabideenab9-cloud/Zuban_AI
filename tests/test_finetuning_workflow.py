@@ -1,13 +1,11 @@
-import csv
 import json
-from pathlib import Path
 
 import pytest
 
 from zuban_ai.finetuning.curation import curate_examples, load_and_curate, write_jsonl
 from zuban_ai.finetuning.gate import evaluate_gate
 from zuban_ai.finetuning.registry import ModelRecord, ModelRegistry
-from zuban_ai.finetuning.trainer import FakeTrainer, JobConfig, NotConfigured, HuggingFaceTrainer
+from zuban_ai.finetuning.trainer import FakeTrainer, HuggingFaceTrainer, JobConfig, NotConfigured
 
 
 def test_curation_filters_unverified_redacts_and_hashes_sender():

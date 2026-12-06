@@ -7,7 +7,7 @@ from pathlib import Path
 
 from zuban_ai.finetuning.curation import load_and_curate, write_jsonl
 from zuban_ai.finetuning.gate import evaluate_gate
-from zuban_ai.finetuning.registry import DEFAULT_REGISTRY, ModelRecord, ModelRegistry
+from zuban_ai.finetuning.registry import DEFAULT_REGISTRY, ModelRegistry
 from zuban_ai.finetuning.trainer import FakeTrainer, HuggingFaceTrainer, JobConfig
 
 

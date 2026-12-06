@@ -1,17 +1,23 @@
 import json
 from pathlib import Path
-import hashlib, hmac
 
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 
+from zuban_ai.commerce import (
+    create_complaint,
+    create_return_request,
+    get_order_status,
+    get_product_info,
+    get_refund_status,
+    hash_sender,
+    seed_demo_data,
+)
 from zuban_ai.config import get_settings
-from zuban_ai.database import get_session_factory, reset_database_caches, create_tables
-from zuban_ai.models import Base, Complaint, Customer, ReturnRequest
-from zuban_ai.commerce import (create_complaint, create_return_request, get_order_status,
-    get_product_info, get_refund_status, seed_demo_data, hash_sender)
+from zuban_ai.database import create_tables, get_session_factory, reset_database_caches
 from zuban_ai.main import app
+from zuban_ai.models import Complaint, ReturnRequest
 
 FIXTURES = Path(__file__).parent / "fixtures"
 
@@ -20,12 +26,15 @@ def db_env(tmp_path, monkeypatch):
     db_file = tmp_path / "commerce-test.db"
     monkeypatch.setenv("DATABASE_URL", f"sqlite:///{db_file.as_posix()}")
     monkeypatch.delenv("WHATSAPP_APP_SECRET", raising=False)
-    get_settings.cache_clear(); reset_database_caches(); create_tables()
+    get_settings.cache_clear()
+    reset_database_caches()
+    create_tables()
     _, factory = get_session_factory()
     with factory() as session:
         seed_demo_data(session)
         yield session
-    get_settings.cache_clear(); reset_database_caches()
+    get_settings.cache_clear()
+    reset_database_caches()
 
 def test_order_found_and_not_found(db_env):
     assert get_order_status(db_env, "DEMO-ORDER-001").data["status"] == "shipped"
@@ -54,9 +63,10 @@ def test_complaint_creation(db_env):
 
 def test_unknown_order_agent_uses_handoff_fallback(db_env):
     from datetime import datetime, timezone
-    from zuban_ai.agents import order_status_agent, FALLBACK_MESSAGE
-    from zuban_ai.schemas import ParsedWhatsAppEvent
+
+    from zuban_ai.agents import FALLBACK_MESSAGE, order_status_agent
     from zuban_ai.router import classify_intent
+    from zuban_ai.schemas import ParsedWhatsAppEvent
     event = ParsedWhatsAppEvent(message_id="TEST-MSG", sender_id="SYNTHETIC-SENDER",
         timestamp=datetime.now(timezone.utc), message_type="text",
         text="Mera order DEMO-ORDER-404 kahan hai?")

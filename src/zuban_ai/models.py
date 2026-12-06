@@ -1,7 +1,9 @@
 """SQLAlchemy commerce models. Demo identifiers are synthetic."""
 from datetime import datetime, timezone
+
 from sqlalchemy import DateTime, Float, ForeignKey, Integer, String, Text
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
+
 
 class Base(DeclarativeBase):
     pass

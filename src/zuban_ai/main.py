@@ -1,24 +1,75 @@
 """FastAPI entry point with secure Meta webhook and local commerce workflows."""
 import json
+import logging
+from pathlib import Path
+from time import perf_counter
+from typing import Annotated
+
 from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
 from pydantic import ValidationError
 from sqlalchemy.orm import Session
+
 from zuban_ai.agents import run_specialist
-from zuban_ai.config import get_settings
 from zuban_ai.commerce import extract_order_id, hash_sender
-from zuban_ai.database import get_db_session
+from zuban_ai.config import get_settings
+from zuban_ai.database import database_is_ready, get_db_session
+from zuban_ai.observability import TRACE_HEADER, JsonFormatter, get_trace_id, log_event
+from zuban_ai.outbound import build_audio_payload
+from zuban_ai.providers import (
+    ASRProvider,
+    FakeASR,
+    FakeTTS,
+    TTSProvider,
+    UnavailableASR,
+    UnavailableTTS,
+)
+from zuban_ai.rate_limit import InMemoryRateLimiter
 from zuban_ai.router import classify_intent
 from zuban_ai.schemas import WhatsAppWebhookPayload, WorkflowAgentResponse
-from zuban_ai.webhook import parse_meta_events, valid_meta_signature
-from zuban_ai.providers import (
-    ASRProvider, FakeASR, FakeTTS, TTSProvider, UnavailableASR, UnavailableTTS,
-)
-from zuban_ai.outbound import build_audio_payload
 from zuban_ai.sessions import InMemorySessionStore
+from zuban_ai.webhook import parse_meta_events, valid_meta_signature
 
 settings = get_settings()
 app = FastAPI(title=settings.app_name, version="0.4.0")
 session_store = InMemorySessionStore(settings.conversation_session_ttl_seconds)
+logger = logging.getLogger("zuban_ai.requests")
+if not logger.handlers:
+    _json_handler = logging.StreamHandler()
+    _json_handler.setFormatter(JsonFormatter())
+    logger.addHandler(_json_handler)
+logger.setLevel(get_settings().log_level.upper())
+logger.propagate = False
+_rate_limiter: InMemoryRateLimiter | None = None
+_rate_limiter_limit: int | None = None
+
+
+def _webhook_limiter() -> InMemoryRateLimiter:
+    global _rate_limiter, _rate_limiter_limit
+    limit = get_settings().webhook_rate_limit_per_minute
+    if _rate_limiter is None or _rate_limiter_limit != limit:
+        _rate_limiter = InMemoryRateLimiter(limit)
+        _rate_limiter_limit = limit
+    return _rate_limiter
+
+
+@app.middleware("http")
+async def request_trace_middleware(request: Request, call_next):
+    """Propagate a safe trace ID and log metadata only, never request contents."""
+    trace_id = get_trace_id(request.headers.get(TRACE_HEADER))
+    request.state.trace_id = trace_id
+    started = perf_counter()
+    status_code = 500
+    try:
+        response = await call_next(request)
+        status_code = response.status_code
+        response.headers[TRACE_HEADER] = trace_id
+        return response
+    finally:
+        log_event(
+            logger, logging.INFO, "http_request_complete",
+            trace_id=trace_id, method=request.method, path=request.url.path,
+            status_code=status_code, duration_ms=round((perf_counter() - started) * 1000, 2),
+        )
 
 
 def get_asr_provider() -> ASRProvider:
@@ -35,6 +86,23 @@ def get_tts_provider() -> TTSProvider:
 async def health() -> dict[str, str]:
     return {"status": "ok", "service": "zuban-ai"}
 
+@app.get("/health/live", tags=["system"])
+async def health_live() -> dict[str, str]:
+    return {"status": "live", "service": "zuban-ai"}
+
+
+@app.get("/health/ready", tags=["system"])
+async def health_ready() -> dict[str, object]:
+    registry_path = Path(get_settings().model_registry_path)
+    db_ok = database_is_ready()
+    registry_ok = registry_path.is_file()
+    ready = db_ok and registry_ok
+    return {
+        "status": "ready" if ready else "not_ready",
+        "checks": {"database": db_ok, "model_registry": registry_ok},
+    }
+
+
 @app.get("/webhook/whatsapp", tags=["webhook"])
 async def verify_whatsapp_webhook(
     hub_mode: str | None = Query(default=None, alias="hub.mode"),
@@ -49,12 +117,15 @@ async def verify_whatsapp_webhook(
 
 @app.post("/webhook/whatsapp", tags=["webhook"])
 async def whatsapp_webhook(request: Request,
-                           session: Session = Depends(get_db_session)) -> dict[str, object]:
+                           session: Annotated[Session, Depends(get_db_session)]) -> dict[str, object]:
     """Verify raw bytes, parse events, then run deterministic text workflows."""
     raw_body = await request.body()
     app_secret = get_settings().whatsapp_app_secret
     if app_secret and not valid_meta_signature(raw_body, request.headers.get("X-Hub-Signature-256"), app_secret):
         raise HTTPException(status_code=401, detail="Invalid webhook signature")
+    client_key = request.client.host if request.client else "unknown"
+    if not _webhook_limiter().allow(client_key):
+        raise HTTPException(status_code=429, detail="Webhook rate limit exceeded")
     try:
         payload = json.loads(raw_body)
     except (json.JSONDecodeError, UnicodeDecodeError):

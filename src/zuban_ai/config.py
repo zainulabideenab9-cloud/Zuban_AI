@@ -1,6 +1,8 @@
 """Environment-based application configuration; no credentials are embedded."""
 from functools import lru_cache
+
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
 
 class Settings(BaseSettings):
     """Runtime settings loaded from environment variables or an optional .env."""
@@ -13,6 +15,8 @@ class Settings(BaseSettings):
     conversation_session_ttl_seconds: int = 1800
     asr_provider: str = "unavailable"
     tts_provider: str = "unavailable"
+    webhook_rate_limit_per_minute: int = 120
+    model_registry_path: str = "data/registry/models.json"
 
     model_config = SettingsConfigDict(
         env_file=".env", env_file_encoding="utf-8",

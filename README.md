@@ -82,7 +82,7 @@ The API is then available at `http://127.0.0.1:8000`; interactive API documentat
 
 ### Local endpoints
 
-- `GET /health` — returns a small health response.
+- `GET /health` — compatibility health response.\n- `GET /health/live` — process liveness.\n- `GET /health/ready` — checks a SQL `SELECT 1` session and configured local model-registry file; no third-party network calls.
 - `GET /webhook/whatsapp` — verifies Meta's `subscribe` handshake only when `WHATSAPP_VERIFY_TOKEN` is configured.
 - `POST /webhook/whatsapp` — parses Meta webhook envelopes and validates `X-Hub-Signature-256` when `WHATSAPP_APP_SECRET` is configured. The simplified Chunk 1 payload remains supported. No messages are sent and no media is downloaded. Text events run locally through deterministic commerce workflows and include quick-reply labels for supported commerce intents. Audio events pass through an ASR interface; the default adapter is unavailable and returns a safe type-or-retry response. Offline fake providers are used only for tests.
 

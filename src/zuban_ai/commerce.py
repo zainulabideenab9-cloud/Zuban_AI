@@ -3,9 +3,12 @@ import hashlib
 import re
 import uuid
 from dataclasses import dataclass
+
 from sqlalchemy import select
 from sqlalchemy.orm import Session
+
 from zuban_ai.models import Complaint, Customer, Order, Product, Refund, ReturnRequest
+
 
 @dataclass(frozen=True)
 class ServiceResult:
@@ -41,7 +44,8 @@ def create_return_request(session: Session, order_id: str, sender_id: str, reaso
     row = ReturnRequest(request_id="RET-" + uuid.uuid4().hex[:10].upper(),
                         order_id=order_id, customer_hash=customer_hash,
                         reason=_redact_phone_numbers(reason[:500]) or "Reason not provided")
-    session.add(row); session.commit()
+    session.add(row)
+    session.commit()
     return ServiceResult(True, {"request_id": row.request_id, "order_id": order_id,
                                 "status": row.status}, "Return request darj ho gayi.")
 
@@ -65,12 +69,14 @@ def create_complaint(session: Session, sender_id: str, message: str,
     row = Complaint(complaint_id="CMP-" + uuid.uuid4().hex[:10].upper(),
                     customer_hash=hash_sender(sender_id), order_id=order_id,
                     message=_redact_phone_numbers(message[:2000]))
-    session.add(row); session.commit()
+    session.add(row)
+    session.commit()
     return ServiceResult(True, {"complaint_id": row.complaint_id, "status": row.status},
                          "Aap ki complaint darj ho gayi.")
 
 def seed_demo_data(session: Session) -> None:
-    """Insert explicitly synthetic records; safe to call repeatedly in tests."""
+    """Insert explicitly synthetic records
+    safe to call repeatedly in tests."""
     if session.scalar(select(Order).where(Order.order_id == "DEMO-ORDER-001")):
         return
     customer = Customer(sender_hash=hash_sender("SYNTHETIC-SENDER-001"),
@@ -78,9 +84,11 @@ def seed_demo_data(session: Session) -> None:
     product = Product(product_id="DEMO-PROD-001", name="Demo Wireless Headphones",
                        description="Synthetic demo product; no real inventory.", price=2500.0,
                        stock_quantity=12)
-    session.add_all([customer, product]); session.flush()
+    session.add_all([customer, product])
+    session.flush()
     order = Order(order_id="DEMO-ORDER-001", customer_id=customer.id, status="shipped")
-    session.add(order); session.flush()
+    session.add(order)
+    session.flush()
     from zuban_ai.models import OrderItem
     session.add(OrderItem(order_id=order.id, product_id=product.id, quantity=1, unit_price=2500.0))
     session.add(Refund(refund_id="DEMO-REFUND-001", order_id=order.order_id,

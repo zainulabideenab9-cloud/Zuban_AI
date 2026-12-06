@@ -1,9 +1,12 @@
 """Database engine/session helpers; SQLite locally and PostgreSQL-compatible."""
 from functools import lru_cache
+
 from sqlalchemy import create_engine
-from sqlalchemy.orm import Session, sessionmaker
+from sqlalchemy.orm import sessionmaker
+
 from zuban_ai.config import get_settings
 from zuban_ai.models import Base
+
 
 @lru_cache(maxsize=8)
 def _factory(database_url: str):
@@ -26,3 +29,15 @@ def get_db_session():
 
 def reset_database_caches() -> None:
     _factory.cache_clear()
+
+
+def database_is_ready() -> bool:
+    """Check that a database session can execute a trivial SQL statement."""
+    from sqlalchemy import text
+    _, factory = get_session_factory()
+    try:
+        with factory() as session:
+            session.execute(text("SELECT 1"))
+        return True
+    except Exception:
+        return False

@@ -1,7 +1,9 @@
 """Pydantic contracts for local and Meta WhatsApp webhook payloads."""
 from datetime import datetime
 from typing import Any, Literal
+
 from pydantic import BaseModel, ConfigDict, Field
+
 
 class TextContent(BaseModel):
     body: str = Field(min_length=1, max_length=10_000)

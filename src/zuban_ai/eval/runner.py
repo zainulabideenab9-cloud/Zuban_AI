@@ -8,7 +8,7 @@ import argparse
 import csv
 import json
 import os
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Protocol
 from urllib.request import Request, urlopen
