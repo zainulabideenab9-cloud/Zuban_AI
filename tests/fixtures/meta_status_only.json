@@ -1,0 +1,14 @@
+{
+  "object": "whatsapp_business_account",
+  "entry": [{
+    "id": "TEST_BUSINESS_ACCOUNT_ID",
+    "changes": [{
+      "field": "messages",
+      "value": {
+        "messaging_product": "whatsapp",
+        "metadata": {"phone_number_id": "TEST_PHONE_NUMBER_ID"},
+        "statuses": [{"id": "TEST_MESSAGE_ID_STATUS", "status": "delivered", "timestamp": "1760000002"}]
+      }
+    }]
+  }]
+}

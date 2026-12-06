@@ -1,0 +1,20 @@
+{
+  "object": "whatsapp_business_account",
+  "entry": [{
+    "id": "TEST_BUSINESS_ACCOUNT_ID",
+    "changes": [{
+      "field": "messages",
+      "value": {
+        "messaging_product": "whatsapp",
+        "metadata": {"phone_number_id": "TEST_PHONE_NUMBER_ID"},
+        "messages": [{
+          "from": "TEST_SENDER_ID",
+          "id": "TEST_MESSAGE_ID_UNSUPPORTED",
+          "timestamp": "1760000003",
+          "type": "image",
+          "image": {"id": "TEST_IMAGE_MEDIA_ID"}
+        }]
+      }
+    }]
+  }]
+}

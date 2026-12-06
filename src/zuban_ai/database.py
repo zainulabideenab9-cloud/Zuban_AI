@@ -1,0 +1,28 @@
+"""Database engine/session helpers; SQLite locally and PostgreSQL-compatible."""
+from functools import lru_cache
+from sqlalchemy import create_engine
+from sqlalchemy.orm import Session, sessionmaker
+from zuban_ai.config import get_settings
+from zuban_ai.models import Base
+
+@lru_cache(maxsize=8)
+def _factory(database_url: str):
+    kwargs = {"check_same_thread": False} if database_url.startswith("sqlite") else {}
+    engine = create_engine(database_url, connect_args=kwargs, pool_pre_ping=True)
+    return engine, sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
+
+def get_session_factory():
+    return _factory(get_settings().database_url)
+
+def create_tables() -> None:
+    engine, _ = get_session_factory()
+    Base.metadata.create_all(engine)
+
+def get_db_session():
+    create_tables()
+    _, factory = get_session_factory()
+    with factory() as session:
+        yield session
+
+def reset_database_caches() -> None:
+    _factory.cache_clear()

@@ -1,0 +1,71 @@
+# Zuban AI — Implementation Plan
+
+This plan translates the supplied PRD, project definition, and functional/non-functional requirements into incremental, testable chunks. Status refers to this repository after **Chunk 4 local multimodal/session foundations**.
+
+## Chunk roadmap
+
+| Chunk | Scope / deliverables | Requirement mapping | Exit evidence |
+|---|---|---|---|
+| **1 — Scaffold (complete)** | FastAPI app, health route, shape-validating webhook placeholder, typed text/audio schemas, deterministic six-intent router, scoring rubric structures, 18 seed examples, tests, environment-based configuration, Docker and CI scaffold. | Partial support: FR-01, FR-05, FR-08, FR-09; NFR-03, NFR-07, NFR-12. | `python -m pytest -q` passes; app starts locally; no real credentials or external calls. |
+| **2 — Webhook integration and security (current; local logic complete)** | Parse Meta `whatsapp_business_account` envelopes; GET verification handshake; optional HMAC-SHA256 validation of raw POST bodies; typed text/audio events; safe status/unsupported acknowledgements; synthetic fixtures and security tests. | Completes local webhook parsing/security slice of FR-01; implements webhook signature-verification logic for NFR-01; contributes to NFR-06. | Valid synthetic envelopes parse; invalid/missing signatures are rejected when configured; malformed JSON is rejected; tests pass. Live Meta app configuration and production activation remain planned. |
+| **3 — Commerce data and specialist workflows (local demo complete)** | SQLAlchemy models for customers, products, orders, order items, returns, refunds, complaints; SQLite local DB via `DATABASE_URL`; typed service results; six deterministic specialist workflows; text webhook routing and safe handoff. | FR-06, FR-07; NFR-09, NFR-10. | Demo DB integration tests prove structured lookups, creation workflows, and safe fallback. Production DB/session infrastructure remains planned. |
+| **4 — Multimodal and conversational UX (local foundations complete)** | ASR/TTS Protocols with offline fake/unavailable adapters; audio-event ASR routing with safe low-confidence fallback; pure text/interactive/audio payload builders; quick-reply labels in commerce responses; hashed-sender in-memory session store with configurable TTL and Redis-ready interface. | Partial support: FR-01, FR-02, FR-03, FR-04; NFR-05, NFR-09. | Fake-ASR success/unavailable paths, payload shape, session retention/expiry, and webhook regressions pass offline tests. No real speech provider, media retrieval, outbound delivery, or accuracy/latency claim. |
+| **5 — Benchmark and evaluation engine** | Expand seed into a curated, reviewed 100-query benchmark; add benchmark execution adapters, result persistence/export, per-dimension justifications, and model comparison. Integrate LLM-as-a-judge only with documented calibration and human review. | FR-08, FR-09, FR-10. | Reproducible benchmark run emits structured JSON/CSV and comparison metrics; judge scores are audited. |
+| **6 — Fine-tuning workflow** | Human verification and PII-safe conversation curation; LoRA/QLoRA training jobs, model registry/versioning, evaluation gates, and admin-triggered runs. | FR-11; supports FR-10 and NFR-02. | Reproducible training run and registry update; candidate model passes evaluation gates. |
+| **7 — Production hardening and deployment** | Encrypt PII at rest and in transit; managed secrets; async/concurrency and latency testing; stateless service/session design; centralized trace/logging; GCP deployment and autoscaling; operational runbooks. | NFR-02, NFR-03, NFR-04, NFR-06, NFR-07, NFR-08, NFR-09, NFR-11, NFR-12. | Security review, load/latency tests, deployment checks, monitoring and coverage/lint gates. |
+
+## Requirement traceability
+
+### Functional requirements
+
+| ID | Requirement summary | Chunk | Current status after Chunk 4 |
+|---|---|---:|---|
+| FR-01 | Receive text/audio messages via WhatsApp webhook | 1, 2, 4 | **Local webhook slice implemented** — parses Meta envelope text/audio messages and retains Chunk 1 payload compatibility; no live Meta app activation or message delivery. |
+| FR-02 | Transcribe voice notes with ASR | 4 | **Interface/fake only** — audio events call an ASR Protocol; default adapter is unavailable and tests use synthetic fake transcripts. No real ASR provider, media retrieval, or accuracy claim. |
+| FR-03 | Generate/deliver TTS audio | 4 | **Payload foundation only** — TTS Protocol/fake and optional media-ID payload builder; no real synthesis, media upload, or delivery. |
+| FR-04 | Display WhatsApp quick-reply/checklist buttons | 4 | **Payload foundation only** — interactive payload builder and structured quick-reply labels; no live WhatsApp UI or message sending. |
+| FR-05 | Classify Roman Urdu into six intents | 1, 3 | **Partial** — deterministic keyword/rule router; no model and no 90% benchmark claim. |
+| FR-06 | Route to specialized sub-agents | 3 | **Partial** — six deterministic specialist workflow functions are wired after the router; full LangGraph orchestration remains planned. |
+| FR-07 | Query internal e-commerce database | 3 | **Local demo slice implemented** — SQLAlchemy models and services with synthetic SQLite data; production integration remains planned. |
+| FR-08 | Execute 100-query Roman Urdu benchmark | 1, 5 | **Seed only** — 18 examples supplied; no 100-query runner. |
+| FR-09 | Score correctness, language, and tone | 1, 5 | **Structure only** — typed 1–5 scores and aggregate calculation; no LLM-as-a-judge or generated justifications. |
+| FR-10 | Visual base-vs-fine-tuned comparison report | 5 | Planned — no dashboard or model comparison. |
+| FR-11 | Admin-triggered LoRA/QLoRA fine-tuning | 6 | Planned — no training pipeline. |
+
+### Non-functional requirements
+
+| ID | Requirement summary | Chunk | Current status after Chunk 4 |
+|---|---|---:|---|
+| NFR-01 | Verify Meta webhook signatures | 2 | **Local verification logic implemented** — GET handshake token comparison and POST HMAC-SHA256 validation when `WHATSAPP_APP_SECRET` is configured; live provider configuration remains planned. |
+| NFR-02 | Encrypt PII at rest and in transit | 7 | Planned — sender IDs are hashed and free-text phone-like digit sequences are redacted in new persistence paths; encryption at rest/in transit is not implemented. |
+| NFR-03 | Secure secret management; no hardcoded keys | 1, 7 | **Partial** — configuration reads environment variables; example file has placeholders; managed secret store and secret scanning remain planned. |
+| NFR-04 | P95 text response latency below 5 seconds | 7 | Planned — no production workload or latency SLO validation. |
+| NFR-05 | Audio processing adds no more than 3 seconds | 4, 7 | Planned — provider interfaces/fakes exist, but no real audio pipeline or latency measurement. |
+| NFR-06 | Handle concurrent webhook requests asynchronously | 2, 7 | Partial foundation — async FastAPI endpoints; concurrency target is not load-tested or claimed. |
+| NFR-07 | Containerize application stack | 1, 7 | **Partial** — backend Dockerfile/Compose scaffold; database, Redis, and full stack are not included. |
+| NFR-08 | GCP autoscaling | 7 | Planned — no GCP deployment. |
+| NFR-09 | Stateless application with DB/Redis session state | 3, 4, 7 | **Partial** — local SQLAlchemy commerce persistence and process-local in-memory TTL sessions behind a SessionStore Protocol; Redis persistence and multi-instance consistency remain planned. |
+| NFR-10 | Safe fallback and human handoff | 3, 7 | **Local workflow implemented** — unknown records/errors return predefined Roman Urdu fallback with handoff flag; no live human routing. |
+| NFR-11 | Centralized logging and trace IDs | 7 | Planned — no centralized observability integration. |
+| NFR-12 | PEP 8, type hints, unit tests, >80% coverage | 1, 7 | **Partial** — typed scaffold and pytest unit tests/CI; coverage threshold and lint gate not yet configured. |
+
+## Design notes and acceptance boundaries
+
+1. **Webhook contract:** Chunk 1's simplified Pydantic contract (`object` plus `messages`) remains accepted for compatibility. Chunk 2 adds parsing of Meta `whatsapp_business_account` envelopes, typed text/audio extraction, status-only acknowledgements, and safe acknowledgement of unsupported message types.
+2. **Intent routing:** The initial rules are transparent and deterministic. They provide a baseline for tests, not a measured accuracy result. Ambiguous inputs fall back to `chitchat` in this first version.
+3. **Evaluation:** The rubric validates score ranges and calculates a simple arithmetic mean. It does not infer scores, produce justifications, or establish benchmark validity.
+4. **Seed data:** `data/eval/roman_urdu_eval_seed.json` contains 18 illustrative examples (three per intent). It is explicitly not the complete 100-query dataset.
+5. **Secrets:** `WHATSAPP_VERIFY_TOKEN` and `WHATSAPP_APP_SECRET` are optional environment settings with empty defaults. No credentials, real phone numbers, or tokens are included. When an app secret is configured, missing or invalid `X-Hub-Signature-256` returns 401. `.env` must remain untracked.
+6. **No premature production claims:** Chunk 2 implements local webhook parsing and verification logic only. Live Meta app configuration/activation, sending or downloading WhatsApp media, ASR/TTS, fine-tuning, GCP, LLM-as-judge, encryption, and the dashboard remain roadmap work.
+
+
+## Chunk 3 acceptance boundary
+
+Chunk 3 provides local SQLAlchemy models and deterministic demo workflows only. `DATABASE_URL` defaults to SQLite and supports PostgreSQL-compatible SQLAlchemy URLs, but no production PostgreSQL provisioning, migrations, Redis, or customer data integration is included. Demo records use synthetic IDs and sender hashes. Text events receive local specialist response payloads; WhatsApp delivery is not performed. Audio remains an acknowledged typed event with no ASR/TTS. LangGraph orchestration, dashboard, fine-tuning, and GCP remain planned.
+
+
+## Chunk 4 acceptance boundary
+
+Chunk 4 adds offline interfaces and local UX foundations only. `ASRProvider` and `TTSProvider` are Protocols; `FakeASR`, `FakeTTS`, and `UnavailableASR` make tests deterministic and network-free. Audio events are passed to the ASR interface; empty, unavailable, failed, or below-threshold results receive a Roman Urdu request to type/retry, with no invented transcript and no automatic handoff. A fake transcript can pass through the existing router and commerce agents. Text and interactive quick-reply payload builders are pure functions and do not send messages. The audio payload builder returns a payload only if a TTS implementation supplies a media ID.
+
+Conversation state is held in a thread-safe in-memory implementation behind `SessionStore`. It stores only the hashed sender key, last intent, last order reference supplied in a message, turn count, and timestamps; expiry is controlled by `CONVERSATION_SESSION_TTL_SECONDS`. The Protocol is the seam for a future Redis adapter, but Redis is not included. Live Meta sending/media retrieval, real ASR/TTS adapters, ASR quality/latency benchmarks, Redis production storage, dashboard, fine-tuning, and GCP remain planned.

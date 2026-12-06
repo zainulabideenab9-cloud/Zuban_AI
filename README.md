@@ -1,2 +1,145 @@
-# Zuban_AI
-Zuban AI — Roman Urdu agentic e-commerce suite and LLM eval engine
+# Zuban AI
+
+**Roman Urdu Agentic E-Commerce Suite & Eval Engine**
+
+Zuban AI is a Python-based project intended to combine (1) a Roman Urdu evaluation and fine-tuning workflow with (2) an agentic e-commerce customer-support interface, initially targeting WhatsApp Business. This repository currently contains **Chunks 1–4: a runnable local backend scaffold with Meta webhook parsing/security, demo commerce workflows, and offline multimodal/session foundations**, not a production chatbot.
+
+## Current status (Chunks 1–4)
+
+Implemented:
+- FastAPI application with `GET /health`.
+- `POST /webhook/whatsapp` parses Meta `whatsapp_business_account` envelopes, extracts typed text/audio events, safely acknowledges status-only and unsupported messages, and retains the Chunk 1 simplified payload contract.
+- `GET /webhook/whatsapp` implements the Meta verification handshake using `WHATSAPP_VERIFY_TOKEN`.
+- Optional HMAC-SHA256 validation of the raw request body using `X-Hub-Signature-256` and `WHATSAPP_APP_SECRET`; invalid/missing signatures are rejected when a secret is configured.
+- Deterministic, rule-based classification for six intents.
+- Typed evaluation score structures for Correctness, Language Understanding, and Tone (each 1–5), plus an aggregate.
+- An 18-example Roman Urdu seed file for development. It is **not** the planned 100-query benchmark and has not been validated as a representative dataset.
+- SQLAlchemy commerce models for customers, products, orders, order items, returns, refunds, and complaints; SQLite is the local default and `DATABASE_URL` can point to PostgreSQL.
+- Typed commerce service results and deterministic specialist workflows for all six intents, with safe Roman Urdu fallback and human-handoff flag.
+- Text webhook events pass through intent router → specialist workflow → structured response. Sender identifiers are hashed before persistence; no phone number is stored in plaintext by the new services.
+- ASR/TTS provider protocols and deterministic offline fake/unavailable adapters; no real speech provider, media retrieval, or accuracy claim.
+- Audio events call the ASR interface; unavailable, failed, empty, or low-confidence transcription returns a Roman Urdu type-or-retry message without inventing a transcript and without automatic human handoff.
+- Pure WhatsApp text, interactive quick-reply, and audio payload builders; no outbound message is sent. Audio payloads are created only when a TTS adapter returns a media ID.
+- A session-store protocol and thread-safe in-memory TTL implementation. Sessions contain only a hashed sender identifier, last intent, last user-provided order reference, turn count, and timestamps; Redis is a future adapter.
+- Text responses for order/return/refund/complaint intents include the Track Order, Return Item, and Talk to Human quick-reply labels.
+- Unit tests, a GitHub Actions pytest workflow, and local Docker scaffolding.
+
+Not implemented yet: live Meta app configuration and WhatsApp delivery, real ASR/TTS providers or audio media retrieval, Redis production session storage, LLM calls, LangGraph orchestration, production PostgreSQL/Redis operations, production-grade PII encryption, the full 100-query benchmark runner, LLM-as-a-judge, dashboard, fine-tuning, GCP deployment/autoscaling, and production observability. These remain roadmap items.
+
+## Architecture (target direction)
+
+```text
+WhatsApp / Web UI
+       |
+       v
+FastAPI webhook/API  ----> validation and request handling
+       |
+       v
+Router (six intents) ----> specialist workflows (local deterministic functions)
+       |                         |
+       |                         v
+       |                 Local SQLAlchemy demo commerce data layer
+       |
+       +----> Eval engine (seed + rubric scaffold)
+                    |
+                    v
+             Benchmark/reporting (planned)
+```
+
+The initial router is deliberately deterministic so its behavior can be tested without network access, credentials, or model dependencies. The longer-term PRD architecture names LangGraph/LangChain, Pydantic, PostgreSQL, Redis, model providers/local models, ASR/TTS services, Docker, and GCP services; these are not all dependencies or running services in this chunk.
+
+## Requirements and implementation plan
+
+See [`docs/implementation-plan.md`](docs/implementation-plan.md) for the phased roadmap and an explicit mapping of FR-01–FR-11 and NFR-01–NFR-12 to chunks and current status.
+
+## Local setup
+
+Requirements: Python 3.11 or newer.
+
+```bash
+# From the repository root
+python -m venv .venv
+
+# macOS/Linux
+source .venv/bin/activate
+
+# Windows PowerShell
+.venv\Scripts\Activate.ps1
+
+python -m pip install --upgrade pip
+python -m pip install -e ".[dev]"
+cp .env.example .env   # Windows PowerShell: Copy-Item .env.example .env
+python -m pytest -q
+uvicorn zuban_ai.main:app --reload
+```
+
+The API is then available at `http://127.0.0.1:8000`; interactive API documentation is at `/docs`. The `.env` file is optional for this scaffold. `DATABASE_URL` defaults to local SQLite (`sqlite:///./zuban_ai.db`); `CONVERSATION_SESSION_TTL_SECONDS` defaults to 1800; configure a PostgreSQL SQLAlchemy URL for a PostgreSQL-compatible deployment. Configuration is read from environment variables; `.env.example` contains empty setting names only. With `WHATSAPP_APP_SECRET` unset, signature enforcement is disabled for local development; configure it before exposing the endpoint to Meta.
+
+### Local endpoints
+
+- `GET /health` — returns a small health response.
+- `GET /webhook/whatsapp` — verifies Meta's `subscribe` handshake only when `WHATSAPP_VERIFY_TOKEN` is configured.
+- `POST /webhook/whatsapp` — parses Meta webhook envelopes and validates `X-Hub-Signature-256` when `WHATSAPP_APP_SECRET` is configured. The simplified Chunk 1 payload remains supported. No messages are sent and no media is downloaded. Text events run locally through deterministic commerce workflows and include quick-reply labels for supported commerce intents. Audio events pass through an ASR interface; the default adapter is unavailable and returns a safe type-or-retry response. Offline fake providers are used only for tests.
+
+Example local webhook body:
+
+```json
+{
+  "object": "whatsapp_webhook",
+  "messages": [
+    {
+      "id": "local-message-id",
+      "from": "sample-sender",
+      "timestamp": "2026-01-01T12:00:00Z",
+      "type": "text",
+      "text": {"body": "Mera order kahan hai?"}
+    }
+  ]
+}
+```
+
+Use synthetic values only in local tests. This simplified shape remains supported for backward compatibility. Meta envelope fixtures are under `tests/fixtures/`.
+
+## Docker
+
+```bash
+docker compose up --build
+```
+
+The backend listens on port `8000`. Stop it with `Ctrl+C`; use `docker compose down` to remove the container. Docker support here is for the backend scaffold only; PostgreSQL, Redis, workers, and cloud services are not included.
+
+## Tests
+
+```bash
+python -m pytest -q
+```
+
+Optional development checks:
+
+```bash
+python -m compileall -q src tests
+python -m pip check
+```
+
+## Repository layout
+
+```text
+.
+├── .github/workflows/tests.yml
+├── data/eval/roman_urdu_eval_seed.json
+├── docs/implementation-plan.md
+├── src/zuban_ai/
+│   ├── config.py
+│   ├── main.py
+│   ├── router.py
+│   ├── schemas.py\n│   ├── models.py\n│   ├── database.py\n│   ├── commerce.py\n│   ├── agents.py
+│   └── eval/rubric.py
+└── tests/
+```
+
+## Development principles
+
+- Keep secrets out of source control; use environment variables locally and a managed secret store in deployment.
+- Keep routing and evaluation logic deterministic and independently testable where possible.
+- Treat seed examples as development fixtures, not benchmark evidence.
+- Do not describe planned integrations as implemented until they are connected, tested, and documented.

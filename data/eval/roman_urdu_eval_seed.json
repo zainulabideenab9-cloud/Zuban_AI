@@ -1,0 +1,27 @@
+{
+  "dataset_name": "Zuban AI Roman Urdu Evaluation Seed",
+  "dataset_status": "SEED DATA ONLY — illustrative development fixtures, NOT the full 100-query benchmark",
+  "version": "0.1.0",
+  "example_count": 18,
+  "intents": ["order_status", "return", "refund", "complaint", "product_question", "chitchat"],
+  "examples": [
+    {"id": "OS-001", "intent": "order_status", "query": "Mera order kab ayega?"},
+    {"id": "OS-002", "intent": "order_status", "query": "Bhai parcel kahan pohancha hai?"},
+    {"id": "OS-003", "intent": "order_status", "query": "Order ki tracking share kar dein."},
+    {"id": "RT-001", "intent": "return", "query": "Mujhe ye item return karna hai."},
+    {"id": "RT-002", "intent": "return", "query": "Size fit nahi aya, exchange ho sakta hai?"},
+    {"id": "RT-003", "intent": "return", "query": "Product wapas bhejne ka tareeqa kya hai?"},
+    {"id": "RF-001", "intent": "refund", "query": "Mera refund kab tak milay ga?"},
+    {"id": "RF-002", "intent": "refund", "query": "Payment ke paisay wapis kar dein."},
+    {"id": "RF-003", "intent": "refund", "query": "Cancelled order ki raqam wapis chahiye."},
+    {"id": "CP-001", "intent": "complaint", "query": "Mujhe delivery mein bohat dair ho rahi hai."},
+    {"id": "CP-002", "intent": "complaint", "query": "Jo product aya hai woh damage hai."},
+    {"id": "CP-003", "intent": "complaint", "query": "Aap ki service ke khilaf complaint hai."},
+    {"id": "PQ-001", "intent": "product_question", "query": "Is shirt ki qeemat kitni hai?"},
+    {"id": "PQ-002", "intent": "product_question", "query": "Ye phone blue color mein available hai?"},
+    {"id": "PQ-003", "intent": "product_question", "query": "Is product ke sizes aur details bata dein."},
+    {"id": "CH-001", "intent": "chitchat", "query": "Assalam o alaikum, kya haal hai?"},
+    {"id": "CH-002", "intent": "chitchat", "query": "Shukriya bhai, Allah hafiz."},
+    {"id": "CH-003", "intent": "chitchat", "query": "Hello, mujhe thori madad chahiye."}
+  ]
+}

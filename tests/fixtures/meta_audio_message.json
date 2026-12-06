@@ -1,0 +1,21 @@
+{
+  "object": "whatsapp_business_account",
+  "entry": [{
+    "id": "TEST_BUSINESS_ACCOUNT_ID",
+    "changes": [{
+      "field": "messages",
+      "value": {
+        "messaging_product": "whatsapp",
+        "metadata": {"display_phone_number": "TEST_DISPLAY_NUMBER", "phone_number_id": "TEST_PHONE_NUMBER_ID"},
+        "contacts": [],
+        "messages": [{
+          "from": "TEST_SENDER_ID",
+          "id": "TEST_MESSAGE_ID_AUDIO",
+          "timestamp": "1760000001",
+          "type": "audio",
+          "audio": {"id": "TEST_MEDIA_ID", "mime_type": "audio/ogg"}
+        }]
+      }
+    }]
+  }]
+}
