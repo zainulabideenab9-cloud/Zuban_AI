@@ -1,0 +1,27 @@
+{
+  "registry_version": "1.0",
+  "models": [
+    {
+      "model_id": "zuban-base-demo",
+      "kind": "base",
+      "version": "demo-0.1",
+      "dataset_version": "none",
+      "eval_report_path": null,
+      "metrics": {},
+      "status": "candidate",
+      "demo": true,
+      "rejection_reasons": []
+    },
+    {
+      "model_id": "zuban-candidate-demo",
+      "kind": "candidate",
+      "version": "demo-0.1",
+      "dataset_version": "roman-urdu-benchmark-v1-synthetic",
+      "eval_report_path": null,
+      "metrics": {},
+      "status": "candidate",
+      "demo": true,
+      "rejection_reasons": []
+    }
+  ]
+}

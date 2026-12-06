@@ -1,0 +1,8 @@
+{
+  "base_model": "synthetic/demo-base",
+  "dataset_path": "tests/fixtures/finetuning_examples.json",
+  "output_dir": "reports/fake-training-demo",
+  "lora_rank": 8,
+  "epochs": 1,
+  "learning_rate": 0.0002
+}

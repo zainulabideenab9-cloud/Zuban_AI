@@ -1,0 +1,23 @@
+{
+  "dataset_note": "Synthetic test fixture only; not customer data and not a human-curated corpus.",
+  "examples": [
+    {
+      "human_verified": true,
+      "instruction": "Respond helpfully in Roman Urdu.",
+      "input": "Mera order kahan hai?",
+      "output": "Ji, apna order reference share kar dein.",
+      "intent": "order_status",
+      "source": "synthetic_fixture",
+      "sender_id": "synthetic-sender-001"
+    },
+    {
+      "human_verified": false,
+      "instruction": "Respond helpfully in Roman Urdu.",
+      "input": "Mujhe refund chahiye.",
+      "output": "Ji, main madad karta hoon.",
+      "intent": "refund",
+      "source": "synthetic_unverified_fixture",
+      "sender_id": "synthetic-sender-002"
+    }
+  ]
+}

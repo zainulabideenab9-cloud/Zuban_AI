@@ -30,3 +30,11 @@ Initial foundation release covering Chunks 1–4.
 
 - Local stage-test at Chunk 4: **58 tests passed**.
 - Live Meta WhatsApp activation, real ASR/TTS providers, production PostgreSQL/Redis, dashboard, fine-tuning, and GCP deployment remain planned and are not claimed in this release.
+
+## Chunk 6 — Fine-tuning workflow foundation
+
+- Added human-verification-gated conversation curation to instruction-tuning JSONL, including phone-like sequence redaction and SHA-256 sender-ID hashing.
+- Added a typed, local JSON model registry with explicitly synthetic demo records.
+- Added `JobConfig`, a fake trainer that writes metadata only, and a Hugging Face trainer placeholder that does not train or download weights.
+- Added configurable evaluation threshold gating for candidate model approval/rejection and a `zuban_ai.finetuning.cli` command group.
+- Real LoRA/QLoRA training, GPU execution, production registry operations, and model deployment remain planned.

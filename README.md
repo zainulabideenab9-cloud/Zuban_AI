@@ -2,9 +2,9 @@
 
 **Roman Urdu Agentic E-Commerce Suite & Eval Engine**
 
-Zuban AI is a Python-based project intended to combine (1) a Roman Urdu evaluation and fine-tuning workflow with (2) an agentic e-commerce customer-support interface, initially targeting WhatsApp Business. This repository currently contains **Chunks 1–5: a runnable local backend and offline evaluation scaffold with Meta webhook parsing/security, demo commerce workflows, and offline multimodal/session foundations**, not a production chatbot.
+Zuban AI is a Python-based project intended to combine (1) a Roman Urdu evaluation and fine-tuning workflow with (2) an agentic e-commerce customer-support interface, initially targeting WhatsApp Business. This repository currently contains **Chunks 1–6: a runnable local backend, offline evaluation scaffold, and fine-tuning workflow foundation with Meta webhook parsing/security, demo commerce workflows, and offline multimodal/session foundations**, not a production chatbot.
 
-## Current status (Chunks 1–5)
+## Current status (Chunks 1–6)
 
 Implemented:
 - FastAPI application with `GET /health`.
@@ -16,6 +16,9 @@ Implemented:
 - A 100-query Roman Urdu benchmark v1 across six intents (`data/eval/roman_urdu_benchmark_v1.json`). It is synthetic engineering test data, explicitly **not human-curated gold data**, and requires human review.
 - An offline evaluation runner with a deterministic rule adapter and deterministic fake judge; per-query intent/rubric scores include justification strings.
 - JSON and CSV report exports, per-intent and aggregate metrics, and base-vs-candidate delta comparison helpers. The fake judge is a transparent heuristic, not an LLM-as-a-judge.
+- A curation utility that accepts only `human_verified: true` examples, redacts phone-like digit sequences, hashes sender IDs, and writes instruction/input/output/intent/source JSONL records.
+- A typed JSON model registry with synthetic demo records, a `JobConfig`, metadata-only `FakeTrainer`, and a Hugging Face trainer stub that never starts training.
+- A configurable evaluation gate that approves or rejects candidate records using intent-accuracy and rubric-aggregate thresholds, plus curation/train/gate CLI commands.
 - SQLAlchemy commerce models for customers, products, orders, order items, returns, refunds, and complaints; SQLite is the local default and `DATABASE_URL` can point to PostgreSQL.
 - Typed commerce service results and deterministic specialist workflows for all six intents, with safe Roman Urdu fallback and human-handoff flag.
 - Text webhook events pass through intent router → specialist workflow → structured response. Sender identifiers are hashed before persistence; no phone number is stored in plaintext by the new services.
@@ -26,7 +29,7 @@ Implemented:
 - Text responses for order/return/refund/complaint intents include the Track Order, Return Item, and Talk to Human quick-reply labels.
 - Unit tests, a GitHub Actions pytest workflow, and local Docker scaffolding.
 
-Not implemented yet: live Meta app configuration and WhatsApp delivery, real ASR/TTS providers or audio media retrieval, Redis production session storage, LLM calls, LangGraph orchestration, production PostgreSQL/Redis operations, production-grade PII encryption, human review of the synthetic benchmark, calibrated live LLM-as-a-judge, dashboard visualization, fine-tuning, GCP deployment/autoscaling, and production observability. These remain roadmap items.
+Not implemented yet: live Meta app configuration and WhatsApp delivery, real ASR/TTS providers or audio media retrieval, Redis production session storage, LLM calls, LangGraph orchestration, production PostgreSQL/Redis operations, production-grade PII encryption, human review of the synthetic benchmark, calibrated live LLM-as-a-judge, dashboard visualization, real LoRA/QLoRA training, GPU runs, production registry operations, GCP deployment/autoscaling, and production observability. These remain roadmap items.
 
 ## Architecture (target direction)
 
@@ -145,3 +148,15 @@ python -m pip check
 - Keep routing and evaluation logic deterministic and independently testable where possible.
 - Treat seed examples as development fixtures, not benchmark evidence.
 - Do not describe planned integrations as implemented until they are connected, tested, and documented.
+
+### Chunk 6 — Fine-tuning workflow foundation
+
+Chunk 6 provides offline workflow plumbing only. Curate JSON examples with `human_verified: true` into JSONL; phone-like sequences are redacted and sender IDs are represented by SHA-256 hashes. The local JSON registry contains demo-only synthetic records. `FakeTrainer` writes a manifest explicitly stating that no training or weights creation occurred. `HuggingFaceTrainer` is a guarded placeholder and always reports that real training is not implemented. The evaluation gate applies configurable thresholds to an existing evaluation report. No GPU is used, no model is downloaded, and no real training is performed. Human data governance, real LoRA/QLoRA training, GPU execution, production registry storage, and deployment remain planned.
+
+Example commands (run from the repository root):
+
+```bash
+python -m zuban_ai.finetuning.cli curate --input tests/fixtures/finetuning_examples.json --out data/curated/demo_train.jsonl
+python -m zuban_ai.finetuning.cli train --config tests/fixtures/fake_job_config.json --trainer fake
+python -m zuban_ai.finetuning.cli gate --registry data/registry/models.json --report reports/eval_report.json --min-intent-accuracy 0.80 --min-aggregate-score 4.0
+```
