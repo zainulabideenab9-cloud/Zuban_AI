@@ -2,6 +2,33 @@
 
 All notable changes to Zuban AI are documented here.
 
+## [0.4.0] — 2026-12-07
+
+### Added — Chunk 9
+
+- Added a Cloud Run-hardened Dockerfile with non-root runtime, Cloud Run `PORT` support, model-registry data inclusion, and a `.dockerignore` that excludes local-only and secret-bearing files.
+- Updated Docker Compose to map host port `8000` to container port `8080`.
+- Added explicit database schema bootstrap via `python -m zuban_ai.db_init`; normal `get_db_session()` request handling no longer invokes `create_tables()`.
+- Added an optional `postgres` dependency extra for the `psycopg` driver used by Cloud SQL PostgreSQL. SQLite remains the local default.
+- Added `deploy/gcp/` Cloud Run template, Artifact Registry build/push, Secret Manager resource setup (no values), one-off DB bootstrap job, deployment and smoke-test scripts, IAM notes, and checklist.
+- Added a manual GitHub Actions Cloud Run workflow using OIDC/Workload Identity Federation placeholders only; no service-account key is embedded.
+- Updated CI to run Ruff and enforce pytest coverage >=80%.
+- Updated deployment, implementation-plan, README, and changelog documentation with placeholder commands, rollback steps, and explicit no-live-deployment boundaries.
+- Added deployment configuration and database-lifecycle regression tests.
+
+### Verification
+
+- `python -m pytest -q`: **96 tests passed**.
+- `python -m pytest --cov=zuban_ai --cov-report=term-missing --cov-fail-under=80 -q`: **81.09% total coverage**, above the configured 80% minimum.
+- Ruff is enforced by both GitHub Actions workflows. The local execution environment used for this archive did not have the Ruff module installed, so local Ruff execution remains unverified; run `python -m pip install -e ".[dev]"` followed by `python -m ruff check .`.
+- Docker build, Artifact Registry push, Cloud Run deployment, live smoke test, and Cloud SQL connection were **not performed**.
+
+### Explicit boundaries
+
+- No GCP project/service/database or Secret Manager secret values were created. All deployment identifiers are placeholders.
+- `db_init` is a one-off empty-database bootstrap using SQLAlchemy `create_all()`, not a migration framework.
+- Cloud Run remains private by default. Public Meta webhook access requires a separately reviewed ingress/authentication design because the dashboard and report APIs do not currently implement application authentication.
+
 ## [0.3.0] — 2026-12-07
 
 ### Added — Chunk 8

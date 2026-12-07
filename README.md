@@ -2,9 +2,9 @@
 
 **Roman Urdu Agentic E-Commerce Suite & Eval Engine**
 
-Zuban AI is a Python-based project combining (1) a Roman Urdu evaluation and fine-tuning workflow with (2) an agentic e-commerce customer-support interface, initially targeting WhatsApp Business. This repository currently contains **Chunks 1–8: a runnable local backend, offline evaluation and fine-tuning foundations, Meta webhook parsing/security, demo commerce workflows, offline multimodal/session foundations, and a local evaluation dashboard**. It is not a production chatbot.
+Zuban AI is a Python-based project combining (1) a Roman Urdu evaluation and fine-tuning workflow with (2) an agentic e-commerce customer-support interface, initially targeting WhatsApp Business. This repository currently contains **Chunks 1–9: a runnable local backend, offline evaluation and fine-tuning foundations, Meta webhook parsing/security, demo commerce workflows, offline multimodal/session foundations, and a local evaluation dashboard**. It is not a production chatbot.
 
-## Current status (Chunks 1–8)
+## Current status (Chunks 1–9; Chunk 9 is deployment tooling only)
 
 Implemented:
 - FastAPI application with `GET /health`.
@@ -28,9 +28,10 @@ Implemented:
 - Pure WhatsApp text, interactive quick-reply, and audio payload builders; no outbound message is sent. Audio payloads are created only when a TTS adapter returns a media ID.
 - A session-store protocol and thread-safe in-memory TTL implementation. Sessions contain only a hashed sender identifier, last intent, last user-provided order reference, turn count, and timestamps; Redis is a future adapter.
 - Text responses for order/return/refund/complaint intents include the Track Order, Return Item, and Talk to Human quick-reply labels.
-- Unit tests, a GitHub Actions pytest workflow, and local Docker scaffolding.
+- Unit tests, GitHub Actions Ruff/coverage guardrails, and hardened local/Cloud Run Docker scaffolding.
+- Chunk 9 deployment package: private-by-default Cloud Run template, Artifact Registry build/push, Secret Manager resource setup, one-off DB bootstrap, smoke-test scripts, and GitHub OIDC/WIF deployment workflow.
 
-Not implemented yet: live Meta app configuration and WhatsApp delivery, real ASR/TTS providers or audio media retrieval, Redis production session storage, LLM calls, LangGraph orchestration, production PostgreSQL/Redis operations, production-grade PII encryption, human review of the synthetic benchmark, calibrated live LLM-as-a-judge, real LoRA/QLoRA training, GPU runs, production registry operations, GCP deployment/autoscaling, and production observability. These remain roadmap items.
+Not implemented yet: live Meta app configuration and WhatsApp delivery, real ASR/TTS providers or audio media retrieval, Redis production session storage, LLM calls, LangGraph orchestration, production PostgreSQL/Redis operations, production-grade PII encryption, human review of the synthetic benchmark, calibrated live LLM-as-a-judge, real LoRA/QLoRA training, GPU runs, production registry operations, live GCP provisioning/deployment/autoscaling, public webhook ingress design, and production observability. These remain roadmap items.
 
 ## Architecture (target direction)
 
@@ -78,6 +79,7 @@ source .venv/bin/activate
 python -m pip install --upgrade pip
 python -m pip install -e ".[dev]"
 cp .env.example .env   # Windows PowerShell: Copy-Item .env.example .env
+python -m zuban_ai.db_init  # create the configured local schema before commerce webhook use
 python -m pytest -q
 python -m ruff check .
 python -m pytest --cov=zuban_ai --cov-report=term-missing
@@ -127,7 +129,7 @@ Use synthetic values only in local tests. This simplified shape remains supporte
 docker compose up --build
 ```
 
-The backend listens on port `8000`. Stop it with `Ctrl+C`; use `docker compose down` to remove the container. Docker support here is for the backend scaffold only; PostgreSQL, Redis, workers, and cloud services are not included.
+The container listens on port `8080` (Compose maps it to host port `8000`). Initialize the local SQLite schema with `docker compose exec backend python -m zuban_ai.db_init` before commerce webhook use. Stop it with `Ctrl+C`; use `docker compose down` to remove the container. The local Compose database is not durable unless you configure a volume.
 
 ## Tests
 
@@ -149,6 +151,14 @@ python -m pip check
 ```text
 .
 ├── .github/workflows/tests.yml
+├── .github/workflows/deploy-gcp.yml
+├── deploy/gcp/
+│   ├── service.yaml
+│   ├── build_push.sh
+│   ├── setup_secrets.sh
+│   ├── init_db.sh
+│   ├── deploy.sh
+│   └── smoke_test.sh
 ├── data/eval/roman_urdu_eval_seed.json
 ├── docs/implementation-plan.md
 ├── src/zuban_ai/
@@ -204,3 +214,16 @@ uvicorn zuban_ai.main:app --reload
 ```
 
 Open `http://127.0.0.1:8000/dashboard`. The API returns report summaries only; the dashboard does not expose individual benchmark queries or generated responses.
+
+
+### Chunk 9 — GCP Cloud Run deployment package
+
+Chunk 9 adds a Cloud Run deployment package without provisioning or deploying cloud infrastructure. The Dockerfile runs as a non-root UID, listens on Cloud Run's `PORT` (default `8080`), and includes `data/registry/models.json` for `/health/ready`. `.dockerignore` excludes local databases, environment files, test artifacts, reports, caches, and key files.
+
+Database schema creation is now explicit: `get_db_session()` no longer creates tables during normal requests. Run `python -m zuban_ai.db_init` once for a new local database. The same command is available as a one-off Cloud Run Job bootstrap for a newly provisioned empty Cloud SQL PostgreSQL database; it uses SQLAlchemy `create_all()` and is **not** a schema migration system. SQLite remains the local default. The container installs the optional `postgres` extra for the Cloud SQL `postgresql+psycopg` URL.
+
+`deploy/gcp/` contains a private-by-default Cloud Run service template, Artifact Registry build/push script, Secret Manager resource-name setup (no values), IAM notes, deployment checklist, DB bootstrap job, and `/health/live` plus `/health/ready` smoke test. `.github/workflows/deploy-gcp.yml` is manual-dispatch only, restricted to `main`, and authenticates with GitHub OIDC / Workload Identity Federation; no service-account key is embedded. The regular CI workflow enforces Ruff and coverage >=80%.
+
+**Security boundary:** the deploy scripts keep Cloud Run authenticated. The existing dashboard/report APIs have no application authentication, while Meta webhook callbacks cannot normally present a Google IAM token. A reviewed public-webhook ingress/authentication design is required before exposing the service. In-memory sessions and rate limiting remain per-instance.
+
+**Chunk 9 acceptance boundary:** no live GCP project, Artifact Registry repository, Cloud Run service, secret version/value, Cloud SQL instance/database, GitHub push, or deployment was created/performed. All cloud identifiers in the package are placeholders.

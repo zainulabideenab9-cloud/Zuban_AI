@@ -1,0 +1,38 @@
+# Version control and editor state
+.git/
+.github/
+.vscode/
+.idea/
+.DS_Store
+
+# Python environments, caches and build artifacts
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+build/
+dist/
+
+# Tests and local-only material
+tests/
+reports/
+*.db
+*.sqlite
+*.sqlite3
+*.log
+
+# Environment files and credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*service-account*.json
+
+# Local deployment output
+.deploy/
