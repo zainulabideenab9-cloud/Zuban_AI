@@ -1,0 +1,96 @@
+name: deploy-cloud-run
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: zuban-ai-cloud-run-deploy
+  cancel-in-progress: false
+
+jobs:
+  checks:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install project and test dependencies
+        run: python -m pip install -e ".[dev]"
+      - name: Ruff
+        run: python -m ruff check .
+      - name: Tests and coverage guardrail
+        run: python -m pytest --cov=zuban_ai --cov-report=term-missing --cov-fail-under=80 -q
+
+  build-and-deploy:
+    needs: checks
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+      REGION: ${{ vars.GCP_REGION }}
+      SERVICE_NAME: ${{ vars.GCP_SERVICE_NAME }}
+      AR_REPOSITORY: ${{ vars.GCP_AR_REPOSITORY }}
+      RUNTIME_SERVICE_ACCOUNT: ${{ vars.GCP_RUNTIME_SERVICE_ACCOUNT }}
+      CLOUD_SQL_INSTANCE: ${{ vars.GCP_CLOUD_SQL_INSTANCE }}
+      WIF_PROVIDER: ${{ vars.GCP_WIF_PROVIDER }}
+      DEPLOYER_SERVICE_ACCOUNT: ${{ vars.GCP_DEPLOYER_SERVICE_ACCOUNT }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate deployment placeholders
+        shell: bash
+        run: |
+          set -euo pipefail
+          for name in PROJECT_ID REGION SERVICE_NAME AR_REPOSITORY RUNTIME_SERVICE_ACCOUNT WIF_PROVIDER DEPLOYER_SERVICE_ACCOUNT CLOUD_SQL_INSTANCE; do
+            value="${!name:-}"
+            if [[ -z "$value" || "$value" == *YOUR_* ]]; then
+              echo "Missing or placeholder GitHub repository variable: $name" >&2
+              exit 2
+            fi
+          done
+      - name: Authenticate to Google Cloud using GitHub OIDC
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOYER_SERVICE_ACCOUNT }}
+      - name: Set up gcloud
+        uses: google-github-actions/setup-gcloud@v2
+        with:
+          project_id: ${{ vars.GCP_PROJECT_ID }}
+      - name: Configure Artifact Registry Docker authentication
+        run: gcloud auth configure-docker "${REGION}-docker.pkg.dev" --project "$PROJECT_ID" --quiet
+      - name: Build and push immutable image
+        env:
+          IMAGE_URI: ${{ vars.GCP_REGION }}-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/${{ vars.GCP_AR_REPOSITORY }}/zuban-ai:${{ github.sha }}
+        run: |
+          set -euo pipefail
+          docker build --pull --platform linux/amd64 -t "$IMAGE_URI" .
+          docker push "$IMAGE_URI"
+          echo "IMAGE_URI=$IMAGE_URI" >> "$GITHUB_ENV"
+      - name: Deploy private Cloud Run revision
+        shell: bash
+        run: |
+          set -euo pipefail
+          deploy_args=(
+            "$SERVICE_NAME"
+            --image "$IMAGE_URI"
+            --project "$PROJECT_ID"
+            --region "$REGION"
+            --platform managed
+            --port 8080
+            --service-account "$RUNTIME_SERVICE_ACCOUNT"
+            --set-env-vars "ENVIRONMENT=production,LOG_LEVEL=INFO,MODEL_REGISTRY_PATH=data/registry/models.json,WEBHOOK_RATE_LIMIT_PER_MINUTE=120,CONVERSATION_SESSION_TTL_SECONDS=1800"
+            --set-secrets "DATABASE_URL=DATABASE_URL:latest,WHATSAPP_VERIFY_TOKEN=WHATSAPP_VERIFY_TOKEN:latest,WHATSAPP_APP_SECRET=WHATSAPP_APP_SECRET:latest"
+            --no-allow-unauthenticated
+            --quiet
+          )
+          deploy_args+=(--add-cloudsql-instances "$CLOUD_SQL_INSTANCE")
+          gcloud run deploy "${deploy_args[@]}"
