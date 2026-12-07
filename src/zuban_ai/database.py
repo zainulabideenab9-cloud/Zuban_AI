@@ -14,18 +14,26 @@ def _factory(database_url: str):
     engine = create_engine(database_url, connect_args=kwargs, pool_pre_ping=True)
     return engine, sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
 
+
 def get_session_factory():
     return _factory(get_settings().database_url)
+
 
 def create_tables() -> None:
     engine, _ = get_session_factory()
     Base.metadata.create_all(engine)
 
+
 def get_db_session():
-    create_tables()
+    """Yield a session without performing schema DDL during request handling.
+
+    Initialize a new database explicitly with ``python -m zuban_ai.db_init``;
+    schema migrations must be run as a separate deployment operation.
+    """
     _, factory = get_session_factory()
     with factory() as session:
         yield session
+
 
 def reset_database_caches() -> None:
     _factory.cache_clear()
