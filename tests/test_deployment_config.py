@@ -3,7 +3,7 @@ from runpy import run_path
 
 from sqlalchemy import text
 
-from zuban_ai import database, db_init
+from zuban_ai import db_init, database
 from zuban_ai.config import get_settings
 from zuban_ai.database import reset_database_caches
 
