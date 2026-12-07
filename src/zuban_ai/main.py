@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 from zuban_ai.agents import run_specialist
 from zuban_ai.commerce import extract_order_id, hash_sender
 from zuban_ai.config import get_settings
+from zuban_ai.dashboard import router as dashboard_router
 from zuban_ai.database import database_is_ready, get_db_session
 from zuban_ai.observability import TRACE_HEADER, JsonFormatter, get_trace_id, log_event
 from zuban_ai.outbound import build_audio_payload
@@ -31,6 +32,7 @@ from zuban_ai.webhook import parse_meta_events, valid_meta_signature
 
 settings = get_settings()
 app = FastAPI(title=settings.app_name, version="0.4.0")
+app.include_router(dashboard_router)
 session_store = InMemorySessionStore(settings.conversation_session_ttl_seconds)
 logger = logging.getLogger("zuban_ai.requests")
 if not logger.handlers:

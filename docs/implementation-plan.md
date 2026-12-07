@@ -1,6 +1,6 @@
 # Zuban AI — Implementation Plan
 
-This plan translates the supplied PRD, project definition, and functional/non-functional requirements into incremental, testable chunks. Status refers to this repository after **Chunk 7 production-hardening foundation**.
+This plan translates the supplied PRD, project definition, and functional/non-functional requirements into incremental, testable chunks. Status refers to this repository after **Chunk 8 local dashboard implementation**.
 
 ## Chunk roadmap
 
@@ -13,12 +13,13 @@ This plan translates the supplied PRD, project definition, and functional/non-fu
 | **5 — Benchmark and evaluation engine (local synthetic v1 complete)** | Add a synthetic 100-query benchmark across six intents; deterministic rule adapter and fake judge; per-query rubric justifications; JSON/CSV exports; per-intent/aggregate metrics; base-vs-candidate delta helper. | FR-08, FR-09, FR-10. | Offline tests verify dataset shape, scoring, comparison deltas, and report exports. Dataset still needs human review; no calibrated LLM judge or dashboard. |
 | **6 — Fine-tuning workflow (foundation implemented)** | Human-verified-example curation to JSONL with phone-like redaction and sender-ID hashing; typed local JSON model registry; JobConfig; metadata-only fake trainer; Hugging Face trainer stub; configurable evaluation gate and CLI. | FR-11; supports FR-10 and NFR-02. | Offline tests verify verification filtering, PII handling, JSONL schema, fake manifest, registry round-trip, and gate decisions. No real training, GPU execution, model downloads, or production registry. |
 | **7 — Production hardening foundation (local implementation)** | Request trace IDs and safe structured JSON logs; liveness/readiness checks; local/test AES-GCM interface; process-local webhook rate limit; deployment runbook; Ruff/coverage configuration. | NFR-02, NFR-03, NFR-06, NFR-07, NFR-08, NFR-11, NFR-12. | Offline tests cover trace propagation, readiness dependencies, test-key encryption, rate limiting and regressions. Production KMS, distributed limiting, centralized log shipping, load tests, live deployment and autoscaling remain planned. |
+| **8 — Local evaluation dashboard (complete)** | Serve a self-contained local HTML dashboard; add latest/list JSON report APIs; safely discover, validate, and summarize local reports; show accuracy, rubric, benchmark, review, and optional comparison metrics; add API/dashboard tests and documentation. | Completes the local visualization slice of FR-10. | Dashboard and API tests pass; empty/malformed report states are explicit; no external assets, report path traversal, or per-example text exposure; Ruff clean and coverage remains at least 80%. |
 
 ## Requirement traceability
 
 ### Functional requirements
 
-| ID | Requirement summary | Chunk | Current status after Chunk 7 |
+| ID | Requirement summary | Chunk | Current status after Chunk 8 |
 |---|---|---:|---|
 | FR-01 | Receive text/audio messages via WhatsApp webhook | 1, 2, 4 | **Local webhook slice implemented** — parses Meta envelope text/audio messages and retains Chunk 1 payload compatibility; no live Meta app activation or message delivery. |
 | FR-02 | Transcribe voice notes with ASR | 4 | **Interface/fake only** — audio events call an ASR Protocol; default adapter is unavailable and tests use synthetic fake transcripts. No real ASR provider, media retrieval, or accuracy claim. |
@@ -29,12 +30,12 @@ This plan translates the supplied PRD, project definition, and functional/non-fu
 | FR-07 | Query internal e-commerce database | 3 | **Local demo slice implemented** — SQLAlchemy models and services with synthetic SQLite data; production integration remains planned. |
 | FR-08 | Execute 100-query Roman Urdu benchmark | 1, 5 | **Synthetic v1 implemented** — 100 queries, six intents and offline runner; human review remains required. |
 | FR-09 | Score correctness, language, and tone | 1, 5 | **Deterministic rubric implemented** — Correctness, Language Understanding and Tone scores with justifications; no live LLM judge. |
-| FR-10 | Visual base-vs-fine-tuned comparison report | 5 | **Partial** — JSON/CSV reports and numeric comparison deltas; dashboard visualization remains planned. |
+| FR-10 | Visual base-vs-fine-tuned comparison report | 5, 8 | **Local visualization implemented** — dashboard shows report metrics and optional base-vs-candidate deltas when comparison metadata is present. The existing helper is not an automated model-comparison pipeline; no delta is invented when absent. |
 | FR-11 | Admin-triggered LoRA/QLoRA fine-tuning | 6 | **Workflow foundation only** — verified-example curation, local model registry, fake trainer, Hugging Face stub, and evaluation gate exist. Real LoRA/QLoRA training and admin production controls remain planned. |
 
 ### Non-functional requirements
 
-| ID | Requirement summary | Chunk | Current status after Chunk 7 |
+| ID | Requirement summary | Chunk | Current status after Chunk 8 |
 |---|---|---:|---|
 | NFR-01 | Verify Meta webhook signatures | 2 | **Local verification logic implemented** — GET handshake token comparison and POST HMAC-SHA256 validation when `WHATSAPP_APP_SECRET` is configured; live provider configuration remains planned. |
 | NFR-02 | Encrypt PII at rest and in transit | 7 | Planned — sender IDs are hashed and free-text phone-like digit sequences are redacted in new persistence paths; encryption at rest/in transit is not implemented. |
@@ -47,7 +48,7 @@ This plan translates the supplied PRD, project definition, and functional/non-fu
 | NFR-09 | Stateless application with DB/Redis session state | 3, 4, 7 | **Partial** — local SQLAlchemy commerce persistence and process-local in-memory TTL sessions behind a SessionStore Protocol; Redis persistence and multi-instance consistency remain planned. |
 | NFR-10 | Safe fallback and human handoff | 3, 7 | **Local workflow implemented** — unknown records/errors return predefined Roman Urdu fallback with handoff flag; no live human routing. |
 | NFR-11 | Centralized logging and trace IDs | 7 | **Partial** — request IDs and safe structured JSON request logs; centralized log aggregation/monitoring remains planned. |
-| NFR-12 | PEP 8, type hints, unit tests, >80% coverage | 1, 7 | **Partial** — typed scaffold, pytest tests, Ruff configuration and 80% coverage threshold configured; local coverage measured 80.77% on this chunk; CI lint/coverage enforcement remains unconfigured. |
+| NFR-12 | PEP 8, type hints, unit tests, >80% coverage | 1, 7, 8 | **Local checks implemented** — typed code, pytest suite, Ruff configuration and 80% coverage threshold; Chunk 8 verification measured 81.00% coverage. CI lint/coverage enforcement remains unconfigured. |
 
 ## Design notes and acceptance boundaries
 
@@ -56,7 +57,7 @@ This plan translates the supplied PRD, project definition, and functional/non-fu
 3. **Evaluation:** The rubric validates score ranges and calculates a simple arithmetic mean. It does not infer scores, produce justifications, or establish benchmark validity.
 4. **Seed data:** `data/eval/roman_urdu_eval_seed.json` contains 18 illustrative examples (three per intent). It is explicitly not the complete 100-query dataset.
 5. **Secrets:** `WHATSAPP_VERIFY_TOKEN` and `WHATSAPP_APP_SECRET` are optional environment settings with empty defaults. No credentials, real phone numbers, or tokens are included. When an app secret is configured, missing or invalid `X-Hub-Signature-256` returns 401. `.env` must remain untracked.
-6. **No premature production claims:** Chunk 2 implements local webhook parsing and verification logic only. Live Meta app configuration/activation, sending or downloading WhatsApp media, ASR/TTS, fine-tuning, GCP, LLM-as-judge, encryption, and the dashboard remain roadmap work.
+6. **No premature production claims:** Chunk 2 implements local webhook parsing and verification logic only. Live Meta app configuration/activation, sending or downloading WhatsApp media, ASR/TTS, fine-tuning, GCP, LLM-as-judge, and production encryption remain roadmap work. Chunk 8 adds only a local read-only report dashboard; it does not provide production authentication or hosting.
 
 
 ## Chunk 3 acceptance boundary
@@ -84,3 +85,14 @@ Chunk 6 adds an offline fine-tuning workflow foundation, not a training implemen
 ## Chunk 7 acceptance boundary
 
 Chunk 7 provides local hardening primitives, not a production security certification. Request logging emits only method, path, status, duration, and opaque trace ID; it does not log request/response bodies, headers, phone numbers, sender IDs, tokens, or webhook signatures. `/health/ready` checks a database session with `SELECT 1` and local model-registry file presence. The webhook limiter is process-local and keyed by client IP; it is not coordinated across Cloud Run instances. The AES-GCM implementation is explicitly local/test-only and obtains base64 key material from `ZUBAN_TEST_ENCRYPTION_KEY`; production GCP Secret Manager/KMS integration, rotation, IAM, and managed encryption remain planned. Docker and Cloud Run steps are documentation only. No live GCP deployment, load test, production key setup, centralized log export, or autoscaling validation has been performed.
+
+
+## Chunk 8 acceptance boundary
+
+Chunk 8 adds `GET /dashboard`, `GET /api/eval/latest`, and `GET /api/eval/reports`. The HTML page is packaged at `src/zuban_ai/static/dashboard.html` and uses embedded CSS plus vanilla JavaScript only. It loads no external CDN, script, or chart library. Existing health, webhook, commerce, database, and in-memory session routes/workflows are not replaced.
+
+The report APIs read only regular `.json` files directly inside the repository-root `reports/` directory. They reject a symlinked reports directory, ignore symlink/non-regular report entries, use no user-supplied file path, enforce a 5 MiB per-file limit, validate the fields used for metrics, and do not return per-example query/response text. `/api/eval/latest` returns `status: no_report` with `report: null` when no JSON report exists; an invalid or unreadable newest report returns a controlled 422. `/api/eval/reports` lists valid summaries newest-first and marks invalid files without exposing their parse errors or contents.
+
+The dashboard visualizes only values already present in a report: overall intent accuracy, per-intent accuracy, Correctness/Language Understanding/Tone averages, benchmark size and intent coverage, dataset/review metadata, and optional base-minus-candidate deltas under a top-level `comparison` object (the shape returned by `compare_reports()`). It does not run an evaluation, infer missing deltas, expose individual benchmark rows, or manufacture data for an empty state.
+
+The included Roman Urdu benchmark remains **Synthetic v1**, generated/assembled for engineering evaluation and not human-curated or validated gold data. The default `fake-deterministic` judge remains a deterministic heuristic, not a live LLM judge or human reviewer. Accuracy is only the deterministic local runner's measured intent-label match rate on the selected benchmark; it is not a real-world chatbot accuracy claim. Human review, label adjudication, representative data validation, a calibrated LLM judge, production dashboard authentication/hosting, and automated base/candidate evaluation orchestration remain outside Chunk 8.

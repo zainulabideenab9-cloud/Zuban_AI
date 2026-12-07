@@ -1,0 +1,367 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Zuban AI · Evaluation Dashboard</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #17212b;
+      --muted: #647383;
+      --line: #dfe6ec;
+      --surface: #ffffff;
+      --canvas: #f3f6f8;
+      --accent: #287b78;
+      --accent-soft: #e2f1ef;
+      --warning: #8b5c17;
+      --warning-soft: #fff3d9;
+      --danger: #9a3d3d;
+      --danger-soft: #fcebea;
+      --shadow: 0 8px 24px rgba(25, 43, 58, .055);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--canvas);
+      color: var(--ink);
+      font: 15px/1.5 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    button { font: inherit; }
+    .shell { width: min(1160px, calc(100% - 36px)); margin: 0 auto; padding: 34px 0 56px; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 18px; margin-bottom: 26px; }
+    .eyebrow { margin: 0 0 5px; color: var(--accent); font-size: 11px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
+    h1 { margin: 0; font-size: clamp(26px, 4vw, 36px); letter-spacing: -.04em; line-height: 1.12; }
+    h2 { margin: 0; font-size: 17px; letter-spacing: -.02em; }
+    .subtitle { margin: 8px 0 0; color: var(--muted); }
+    .button {
+      border: 1px solid #cbd7df; border-radius: 10px; background: #fff; color: var(--ink);
+      padding: 9px 14px; cursor: pointer; font-weight: 650;
+    }
+    .button:hover { border-color: var(--accent); color: var(--accent); }
+    .button:focus-visible { outline: 3px solid #9acac5; outline-offset: 2px; }
+    .notice {
+      display: flex; align-items: flex-start; gap: 12px; padding: 14px 16px;
+      border: 1px solid #c9e1de; border-radius: 13px; background: var(--accent-soft);
+      margin-bottom: 20px;
+    }
+    .notice.warning { border-color: #f0d7a7; background: var(--warning-soft); }
+    .notice.error { border-color: #efc5c2; background: var(--danger-soft); }
+    .notice strong { display: block; margin-bottom: 2px; }
+    .notice p { margin: 0; color: #455461; font-size: 13px; }
+    .grid { display: grid; gap: 16px; }
+    .summary-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-bottom: 18px; }
+    .two-col { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .card {
+      min-width: 0; padding: 19px; border: 1px solid var(--line); border-radius: 15px;
+      background: var(--surface); box-shadow: var(--shadow);
+    }
+    .metric-label { color: var(--muted); font-size: 12px; font-weight: 700; letter-spacing: .035em; text-transform: uppercase; }
+    .metric-value { margin: 8px 0 3px; font-size: clamp(24px, 3vw, 31px); font-weight: 760; letter-spacing: -.045em; line-height: 1.1; overflow-wrap: anywhere; }
+    .metric-detail { color: var(--muted); font-size: 12px; }
+    .section { margin-top: 18px; }
+    .section-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+    .section-note { color: var(--muted); font-size: 12px; }
+    .bar-list { display: grid; gap: 15px; margin-top: 17px; }
+    .bar-top { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 6px; font-size: 13px; }
+    .bar-top strong { font-weight: 680; }
+    .bar-value { color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .track { height: 9px; overflow: hidden; border-radius: 99px; background: #edf1f4; }
+    .fill { height: 100%; border-radius: inherit; background: var(--accent); }
+    .meta-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 20px; margin: 16px 0 0; }
+    .meta-list div { min-width: 0; }
+    .meta-list dt { color: var(--muted); font-size: 11px; font-weight: 750; letter-spacing: .06em; text-transform: uppercase; }
+    .meta-list dd { margin: 3px 0 0; overflow-wrap: anywhere; font-size: 13px; }
+    .pill { display: inline-flex; align-items: center; padding: 4px 8px; border-radius: 999px; background: var(--warning-soft); color: var(--warning); font-size: 11px; font-weight: 750; }
+    .report-list { display: grid; gap: 8px; margin-top: 14px; }
+    .report-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 11px 0; border-top: 1px solid var(--line); }
+    .report-name { min-width: 0; overflow-wrap: anywhere; font-size: 13px; font-weight: 650; }
+    .report-detail { color: var(--muted); font-size: 11px; }
+    .empty { padding: 24px; border: 1px dashed #cbd6de; border-radius: 13px; color: var(--muted); text-align: center; }
+    .empty strong { display: block; margin-bottom: 5px; color: var(--ink); }
+    .footer { margin-top: 25px; color: var(--muted); font-size: 11px; text-align: center; }
+    @media (max-width: 850px) { .summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 640px) {
+      .shell { width: min(100% - 24px, 1160px); padding-top: 23px; }
+      .topbar { align-items: flex-start; }
+      .two-col { grid-template-columns: 1fr; }
+      .card { padding: 16px; }
+      .meta-list { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 390px) { .summary-grid { grid-template-columns: 1fr 1fr; gap: 9px; } .metric-value { font-size: 22px; } }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <div>
+        <p class="eyebrow">Local evaluation · Report viewer</p>
+        <h1>Zuban AI</h1>
+        <p class="subtitle">Evaluation dashboard</p>
+      </div>
+      <button class="button" id="refresh" type="button">Refresh reports</button>
+    </header>
+
+    <section class="notice warning" id="source-notice" aria-live="polite">
+      <div>
+        <strong>Waiting for an evaluation report</strong>
+        <p>This dashboard reads local JSON reports from the repository's reports/ directory.</p>
+      </div>
+    </section>
+
+    <section class="grid summary-grid" id="summary" aria-label="Evaluation summary">
+      <article class="card"><div class="metric-label">Intent accuracy</div><div class="metric-value">—</div><div class="metric-detail">No report loaded</div></article>
+      <article class="card"><div class="metric-label">Benchmark size</div><div class="metric-value">—</div><div class="metric-detail">No report loaded</div></article>
+      <article class="card"><div class="metric-label">Rubric average</div><div class="metric-value">—</div><div class="metric-detail">Scale: 1–5</div></article>
+      <article class="card"><div class="metric-label">Human review</div><div class="metric-value">—</div><div class="metric-detail">Status unavailable</div></article>
+    </section>
+
+    <div class="grid two-col">
+      <section class="card" aria-labelledby="intent-heading">
+        <div class="section-head"><h2 id="intent-heading">Per-intent accuracy</h2><span class="section-note">Share correct · 0–100%</span></div>
+        <div class="bar-list" id="intent-bars"><div class="empty">No report data available.</div></div>
+      </section>
+      <section class="card" aria-labelledby="rubric-heading">
+        <div class="section-head"><h2 id="rubric-heading">Rubric averages</h2><span class="section-note">Score scale · 1–5</span></div>
+        <div class="bar-list" id="rubric-bars"><div class="empty">No report data available.</div></div>
+      </section>
+    </div>
+
+    <div class="grid two-col section">
+      <section class="card" aria-labelledby="benchmark-heading">
+        <div class="section-head"><h2 id="benchmark-heading">Benchmark details</h2></div>
+        <div id="benchmark-details"><div class="empty">No report data available.</div></div>
+      </section>
+      <section class="card" aria-labelledby="comparison-heading">
+        <div class="section-head"><h2 id="comparison-heading">Base vs candidate</h2><span class="section-note">Candidate − base</span></div>
+        <div id="comparison-details"><div class="empty">No comparison data in this report.</div></div>
+      </section>
+    </div>
+
+    <section class="card section" aria-labelledby="reports-heading">
+      <div class="section-head"><h2 id="reports-heading">Available reports</h2><span class="section-note" id="report-count">0 reports</span></div>
+      <div class="report-list" id="report-list"><div class="empty">No JSON reports found in reports/.</div></div>
+    </section>
+
+    <p class="footer">Local report visualization only · No live LLM judge · Metrics describe the selected deterministic evaluation run, not real-world chatbot accuracy.</p>
+  </main>
+
+  <script>
+    (() => {
+      const byId = (id) => document.getElementById(id);
+      const dimensions = [
+        ["correctness", "Correctness"],
+        ["language_understanding", "Language Understanding"],
+        ["tone", "Tone"]
+      ];
+      const metricLabels = {
+        intent_accuracy: "Intent accuracy",
+        correctness: "Correctness",
+        language_understanding: "Language Understanding",
+        tone: "Tone",
+        rubric_aggregate: "Rubric aggregate"
+      };
+
+      function element(tag, className, text) {
+        const item = document.createElement(tag);
+        if (className) item.className = className;
+        if (text !== undefined && text !== null) item.textContent = String(text);
+        return item;
+      }
+
+      function formatPercent(value) {
+        return `${(value * 100).toFixed(1)}%`;
+      }
+
+      function summaryCard(label, value, detail) {
+        const card = element("article", "card");
+        card.append(element("div", "metric-label", label));
+        card.append(element("div", "metric-value", value));
+        card.append(element("div", "metric-detail", detail));
+        return card;
+      }
+
+      function renderBars(container, entries, maximum, formatter) {
+        container.replaceChildren();
+        if (!entries.length) {
+          container.append(element("div", "empty", "No metric values are available in this report."));
+          return;
+        }
+        entries.forEach(([label, value]) => {
+          const row = element("div", "bar-row");
+          const top = element("div", "bar-top");
+          top.append(element("strong", "", label));
+          top.append(element("span", "bar-value", formatter(value)));
+          const track = element("div", "track");
+          const fill = element("div", "fill");
+          fill.style.width = `${Math.max(0, Math.min(100, (value / maximum) * 100))}%`;
+          track.append(fill);
+          row.append(top, track);
+          container.append(row);
+        });
+      }
+
+      function detailPair(container, label, value) {
+        const pair = element("div");
+        pair.append(element("dt", "", label));
+        pair.append(element("dd", "", value === null || value === undefined || value === "" ? "Not available" : value));
+        container.append(pair);
+      }
+
+      function renderComparison(container, comparison) {
+        container.replaceChildren();
+        if (!comparison || !comparison.deltas || !Object.keys(comparison.deltas).length) {
+          container.append(element("div", "empty", "No base-vs-candidate comparison metadata is present in this report."));
+          return;
+        }
+        if (comparison.base_adapter || comparison.candidate_adapter) {
+          const adapters = [comparison.base_adapter || "base", comparison.candidate_adapter || "candidate"];
+          container.append(element("p", "section-note", `${adapters[0]} → ${adapters[1]}`));
+        }
+        const list = element("div", "bar-list");
+        Object.entries(comparison.deltas).forEach(([key, value]) => {
+          const row = element("div", "bar-top");
+          const sign = value > 0 ? "+" : "";
+          row.append(element("strong", "", metricLabels[key] || key));
+          row.append(element("span", "bar-value", `${sign}${Number(value).toFixed(4)}`));
+          list.append(row);
+        });
+        container.append(list);
+        const perIntent = Object.entries(comparison.per_intent_deltas || {})
+          .filter((entry) => entry[1] && typeof entry[1].intent_accuracy === "number");
+        if (perIntent.length) {
+          container.append(element("p", "section-note", "Per-intent accuracy deltas"));
+          const intentList = element("div", "bar-list");
+          perIntent.sort((a, b) => a[0].localeCompare(b[0])).forEach(([intent, metrics]) => {
+            const row = element("div", "bar-top");
+            const delta = metrics.intent_accuracy;
+            const sign = delta > 0 ? "+" : "";
+            row.append(element("strong", "", intent.replaceAll("_", " ")));
+            row.append(element("span", "bar-value", `${sign}${Number(delta).toFixed(4)}`));
+            intentList.append(row);
+          });
+          container.append(intentList);
+        }
+      }
+
+      function renderReport(report) {
+        const reviewText = report.human_reviewed === true
+          ? "Human review recorded"
+          : report.synthetic === true && report.human_review_required === true
+            ? "Not human-reviewed · review required"
+            : report.human_review_required === true
+              ? "Review required"
+              : report.human_review_required === false
+                ? "No review requirement recorded"
+                : "Not specified";
+        const rubric = report.aggregate_scores || {};
+        const rubricValues = dimensions.map(([key, label]) => [label, rubric[key]]).filter((entry) => typeof entry[1] === "number");
+        const rubricAverage = typeof rubric.rubric_aggregate === "number"
+          ? `${rubric.rubric_aggregate.toFixed(2)} / 5`
+          : rubricValues.length
+            ? `${(rubricValues.reduce((sum, entry) => sum + entry[1], 0) / rubricValues.length).toFixed(2)} / 5`
+            : "—";
+
+        byId("summary").replaceChildren(
+          summaryCard("Intent accuracy", formatPercent(report.intent_accuracy), "Deterministic local runner"),
+          summaryCard("Benchmark size", report.total, `${(report.intent_coverage || []).length} intents covered`),
+          summaryCard("Rubric average", rubricAverage, "Correctness · Language · Tone"),
+          summaryCard("Human review", reviewText, report.synthetic ? "Synthetic v1 benchmark" : "Review metadata")
+        );
+
+        const intents = Object.entries(report.per_intent || {})
+          .sort((a, b) => a[0].localeCompare(b[0]))
+          .map(([name, metrics]) => [name.replaceAll("_", " "), metrics.intent_accuracy]);
+        renderBars(byId("intent-bars"), intents, 1, formatPercent);
+        renderBars(byId("rubric-bars"), rubricValues, 5, (value) => `${Number(value).toFixed(2)} / 5`);
+
+        const details = element("dl", "meta-list");
+        detailPair(details, "Dataset", report.dataset_name);
+        detailPair(details, "Dataset version", report.dataset_version);
+        detailPair(details, "Dataset status", report.dataset_status);
+        detailPair(details, "Examples", report.total);
+        detailPair(details, "Intent coverage", (report.intent_coverage || []).join(", "));
+        detailPair(details, "Adapter", report.adapter);
+        detailPair(details, "Judge", report.judge);
+        detailPair(details, "Judge boundary", report.judge_disclaimer);
+        detailPair(details, "Human review", reviewText);
+        detailPair(details, "Report file", report.filename);
+        byId("benchmark-details").replaceChildren(details);
+        renderComparison(byId("comparison-details"), report.comparison);
+
+        const notice = byId("source-notice");
+        notice.className = "notice warning";
+        notice.replaceChildren();
+        const copy = element("div");
+        const heading = report.synthetic === true
+          ? "Synthetic v1 benchmark · not human-reviewed"
+          : "Local evaluation report loaded";
+        copy.append(element("strong", "", heading));
+        copy.append(element("p", "", `${report.dataset_name || report.filename} · ${report.total} examples · ${report.adapter || "adapter not recorded"} · ${report.judge || "judge not recorded"}. ${report.judge_disclaimer || "Metrics are limited to the report's recorded evaluation method."}`));
+        notice.append(copy);
+      }
+
+      function renderReports(payload) {
+        const reports = payload.reports || [];
+        byId("report-count").textContent = `${payload.count || 0} valid · ${payload.invalid_count || 0} invalid`;
+        const list = byId("report-list");
+        list.replaceChildren();
+        if (!reports.length) {
+          list.append(element("div", "empty", "No JSON reports found in reports/. Run the local evaluation command to create one."));
+          return;
+        }
+        reports.forEach((report) => {
+          const row = element("div", "report-row");
+          const info = element("div");
+          info.append(element("div", "report-name", report.filename));
+          info.append(element("div", "report-detail", report.modified_at || "Timestamp unavailable"));
+          row.append(info);
+          row.append(element("span", report.status === "invalid" ? "pill" : "report-detail", report.status === "invalid" ? "Invalid JSON/report" : `${report.total} examples · ${formatPercent(report.intent_accuracy)}`));
+          list.append(row);
+        });
+      }
+
+      async function loadDashboard() {
+        byId("refresh").disabled = true;
+        byId("refresh").textContent = "Refreshing…";
+        try {
+          const [latestResponse, reportsResponse] = await Promise.all([
+            fetch("/api/eval/latest", { cache: "no-store" }),
+            fetch("/api/eval/reports", { cache: "no-store" })
+          ]);
+          const latest = await latestResponse.json();
+          const reports = await reportsResponse.json();
+          renderReports(reports);
+          if (latestResponse.ok && latest.status === "ok" && latest.report) {
+            renderReport(latest.report);
+          } else if (latest.status === "no_report") {
+            byId("source-notice").className = "notice warning";
+            byId("source-notice").replaceChildren();
+            const copy = element("div");
+            copy.append(element("strong", "", "No evaluation report found"));
+            copy.append(element("p", "", "Run the deterministic local evaluation command to create reports/eval_report.json. No sample metrics are substituted."));
+            byId("source-notice").append(copy);
+          } else {
+            byId("source-notice").className = "notice error";
+            byId("source-notice").replaceChildren();
+            const copy = element("div");
+            copy.append(element("strong", "", "Latest report could not be loaded"));
+            copy.append(element("p", "", latest.detail || "The newest report is invalid or unreadable. Check its JSON structure and reports/ permissions."));
+            byId("source-notice").append(copy);
+          }
+        } catch (error) {
+          byId("source-notice").className = "notice error";
+          byId("source-notice").replaceChildren(element("strong", "", "Dashboard API unavailable"), element("p", "", "Could not load local evaluation data. Confirm the FastAPI server is running and refresh."));
+        } finally {
+          byId("refresh").disabled = false;
+          byId("refresh").textContent = "Refresh reports";
+        }
+      }
+
+      byId("refresh").addEventListener("click", loadDashboard);
+      loadDashboard();
+    })();
+  </script>
+</body>
+</html>

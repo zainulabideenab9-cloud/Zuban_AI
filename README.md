@@ -2,9 +2,9 @@
 
 **Roman Urdu Agentic E-Commerce Suite & Eval Engine**
 
-Zuban AI is a Python-based project intended to combine (1) a Roman Urdu evaluation and fine-tuning workflow with (2) an agentic e-commerce customer-support interface, initially targeting WhatsApp Business. This repository currently contains **Chunks 1–6: a runnable local backend, offline evaluation scaffold, and fine-tuning workflow foundation with Meta webhook parsing/security, demo commerce workflows, and offline multimodal/session foundations**, not a production chatbot.
+Zuban AI is a Python-based project combining (1) a Roman Urdu evaluation and fine-tuning workflow with (2) an agentic e-commerce customer-support interface, initially targeting WhatsApp Business. This repository currently contains **Chunks 1–8: a runnable local backend, offline evaluation and fine-tuning foundations, Meta webhook parsing/security, demo commerce workflows, offline multimodal/session foundations, and a local evaluation dashboard**. It is not a production chatbot.
 
-## Current status (Chunks 1–6)
+## Current status (Chunks 1–8)
 
 Implemented:
 - FastAPI application with `GET /health`.
@@ -16,6 +16,7 @@ Implemented:
 - A 100-query Roman Urdu benchmark v1 across six intents (`data/eval/roman_urdu_benchmark_v1.json`). It is synthetic engineering test data, explicitly **not human-curated gold data**, and requires human review.
 - An offline evaluation runner with a deterministic rule adapter and deterministic fake judge; per-query intent/rubric scores include justification strings.
 - JSON and CSV report exports, per-intent and aggregate metrics, and base-vs-candidate delta comparison helpers. The fake judge is a transparent heuristic, not an LLM-as-a-judge.
+- A read-only local evaluation dashboard at `GET /dashboard`, with `GET /api/eval/latest` and `GET /api/eval/reports`; it reads bounded JSON report files from the repository `reports/` directory and shows an explicit empty state when none exist. The page uses inline CSS/JavaScript only and has no external CDN or chart dependency.
 - A curation utility that accepts only `human_verified: true` examples, redacts phone-like digit sequences, hashes sender IDs, and writes instruction/input/output/intent/source JSONL records.
 - A typed JSON model registry with synthetic demo records, a `JobConfig`, metadata-only `FakeTrainer`, and a Hugging Face trainer stub that never starts training.
 - A configurable evaluation gate that approves or rejects candidate records using intent-accuracy and rubric-aggregate thresholds, plus curation/train/gate CLI commands.
@@ -29,7 +30,7 @@ Implemented:
 - Text responses for order/return/refund/complaint intents include the Track Order, Return Item, and Talk to Human quick-reply labels.
 - Unit tests, a GitHub Actions pytest workflow, and local Docker scaffolding.
 
-Not implemented yet: live Meta app configuration and WhatsApp delivery, real ASR/TTS providers or audio media retrieval, Redis production session storage, LLM calls, LangGraph orchestration, production PostgreSQL/Redis operations, production-grade PII encryption, human review of the synthetic benchmark, calibrated live LLM-as-a-judge, dashboard visualization, real LoRA/QLoRA training, GPU runs, production registry operations, GCP deployment/autoscaling, and production observability. These remain roadmap items.
+Not implemented yet: live Meta app configuration and WhatsApp delivery, real ASR/TTS providers or audio media retrieval, Redis production session storage, LLM calls, LangGraph orchestration, production PostgreSQL/Redis operations, production-grade PII encryption, human review of the synthetic benchmark, calibrated live LLM-as-a-judge, real LoRA/QLoRA training, GPU runs, production registry operations, GCP deployment/autoscaling, and production observability. These remain roadmap items.
 
 ## Architecture (target direction)
 
@@ -48,7 +49,10 @@ Router (six intents) ----> specialist workflows (local deterministic functions)
        +----> Eval engine (seed + rubric scaffold)
                     |
                     v
-             Benchmark/reporting (planned)
+             Local JSON/CSV reports
+                    |
+                    v
+             Read-only local dashboard
 ```
 
 The initial router is deliberately deterministic so its behavior can be tested without network access, credentials, or model dependencies. The longer-term PRD architecture names LangGraph/LangChain, Pydantic, PostgreSQL, Redis, model providers/local models, ASR/TTS services, Docker, and GCP services; these are not all dependencies or running services in this chunk.
@@ -75,16 +79,28 @@ python -m pip install --upgrade pip
 python -m pip install -e ".[dev]"
 cp .env.example .env   # Windows PowerShell: Copy-Item .env.example .env
 python -m pytest -q
+python -m ruff check .
+python -m pytest --cov=zuban_ai --cov-report=term-missing
+
+# Generate a local deterministic evaluation report (creates reports/ if needed)
+python -m zuban_ai.eval.runner --dataset data/eval/roman_urdu_benchmark_v1.json --adapter rule --out reports/eval_report.json
+
+# Start the local API and dashboard
 uvicorn zuban_ai.main:app --reload
 ```
 
-The API is then available at `http://127.0.0.1:8000`; interactive API documentation is at `/docs`. The `.env` file is optional for this scaffold. `DATABASE_URL` defaults to local SQLite (`sqlite:///./zuban_ai.db`); `CONVERSATION_SESSION_TTL_SECONDS` defaults to 1800; configure a PostgreSQL SQLAlchemy URL for a PostgreSQL-compatible deployment. Configuration is read from environment variables; `.env.example` contains empty setting names only. With `WHATSAPP_APP_SECRET` unset, signature enforcement is disabled for local development; configure it before exposing the endpoint to Meta.
+The API is then available at `http://127.0.0.1:8000`; open the dashboard at `http://127.0.0.1:8000/dashboard`. Interactive API documentation is at `/docs`. The evaluation command is optional: without a JSON report in `reports/`, the dashboard and APIs show an honest no-report state. The `.env` file is optional for this scaffold. `DATABASE_URL` defaults to local SQLite (`sqlite:///./zuban_ai.db`); `CONVERSATION_SESSION_TTL_SECONDS` defaults to 1800; configure a PostgreSQL SQLAlchemy URL for a PostgreSQL-compatible deployment. Configuration is read from environment variables; `.env.example` contains empty setting names only. With `WHATSAPP_APP_SECRET` unset, signature enforcement is disabled for local development; configure it before exposing the endpoint to Meta.
 
 ### Local endpoints
 
-- `GET /health` — compatibility health response.\n- `GET /health/live` — process liveness.\n- `GET /health/ready` — checks a SQL `SELECT 1` session and configured local model-registry file; no third-party network calls.
+- `GET /health` — compatibility health response.
+- `GET /health/live` — process liveness.
+- `GET /health/ready` — checks a SQL `SELECT 1` session and configured local model-registry file; no third-party network calls.
 - `GET /webhook/whatsapp` — verifies Meta's `subscribe` handshake only when `WHATSAPP_VERIFY_TOKEN` is configured.
 - `POST /webhook/whatsapp` — parses Meta webhook envelopes and validates `X-Hub-Signature-256` when `WHATSAPP_APP_SECRET` is configured. The simplified Chunk 1 payload remains supported. No messages are sent and no media is downloaded. Text events run locally through deterministic commerce workflows and include quick-reply labels for supported commerce intents. Audio events pass through an ASR interface; the default adapter is unavailable and returns a safe type-or-retry response. Offline fake providers are used only for tests.
+- `GET /dashboard` — serves the self-contained local evaluation dashboard.
+- `GET /api/eval/latest` — returns the newest valid report summary, or `status: no_report`; malformed/unreadable latest reports return a controlled 422 response.
+- `GET /api/eval/reports` — lists report summaries newest-first and marks invalid files without returning their contents. Both APIs read only direct regular `.json` files in the repository `reports/` directory, impose a 5 MiB per-file limit, and omit per-example query/response text.
 
 Example local webhook body:
 
@@ -117,6 +133,8 @@ The backend listens on port `8000`. Stop it with `Ctrl+C`; use `docker compose d
 
 ```bash
 python -m pytest -q
+python -m ruff check .
+python -m pytest --cov=zuban_ai --cov-report=term-missing
 ```
 
 Optional development checks:
@@ -135,11 +153,21 @@ python -m pip check
 ├── docs/implementation-plan.md
 ├── src/zuban_ai/
 │   ├── config.py
+│   ├── dashboard.py
+│   ├── static/dashboard.html
 │   ├── main.py
 │   ├── router.py
-│   ├── schemas.py\n│   ├── models.py\n│   ├── database.py\n│   ├── commerce.py\n│   ├── agents.py
-│   └── eval/rubric.py
+│   ├── schemas.py
+│   ├── models.py
+│   ├── database.py
+│   ├── commerce.py
+│   ├── agents.py
+│   └── eval/
+│       ├── rubric.py
+│       └── runner.py
 └── tests/
+    ├── existing tests...
+    └── test_dashboard.py
 ```
 
 ## Development principles
@@ -160,3 +188,19 @@ python -m zuban_ai.finetuning.cli curate --input tests/fixtures/finetuning_examp
 python -m zuban_ai.finetuning.cli train --config tests/fixtures/fake_job_config.json --trainer fake
 python -m zuban_ai.finetuning.cli gate --registry data/registry/models.json --report reports/eval_report.json --min-intent-accuracy 0.80 --min-aggregate-score 4.0
 ```
+
+
+### Chunk 8 — Local evaluation dashboard
+
+Chunk 8 adds a read-only FastAPI dashboard at `/dashboard` and JSON endpoints at `/api/eval/latest` and `/api/eval/reports`. The endpoints read only regular `.json` files directly inside the repository-root `reports/` directory. Files are size-limited, final-component symlinks are rejected, report metrics and flags are validated, and API responses do not include per-example query or response text. Missing `reports/` or an empty directory returns an explicit `no_report` state rather than sample metrics.
+
+The dashboard visualizes the report's overall intent accuracy, per-intent accuracy, Correctness/Language Understanding/Tone averages, benchmark size and intent coverage, human-review metadata, and optional `comparison` deltas. Optional comparison metadata follows the shape returned by `zuban_ai.eval.runner.compare_reports()` and is stored under the report's top-level `comparison` key. No comparison is inferred when it is absent. The page uses embedded CSS and vanilla JavaScript; it loads no external scripts, CDN assets, or chart libraries.
+
+The supplied benchmark remains **Synthetic v1** and not human-reviewed. The default `fake-deterministic` judge is a heuristic; this dashboard does not add a live LLM judge, human validation, a real-world accuracy claim, authentication, or production hosting. Generate a report and start the app from the repository root:
+
+```bash
+python -m zuban_ai.eval.runner --dataset data/eval/roman_urdu_benchmark_v1.json --adapter rule --out reports/eval_report.json
+uvicorn zuban_ai.main:app --reload
+```
+
+Open `http://127.0.0.1:8000/dashboard`. The API returns report summaries only; the dashboard does not expose individual benchmark queries or generated responses.

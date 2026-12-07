@@ -2,6 +2,28 @@
 
 All notable changes to Zuban AI are documented here.
 
+## [0.3.0] — 2026-12-07
+
+### Added — Chunk 8
+
+- Added the self-contained local evaluation dashboard at `GET /dashboard` using embedded CSS and vanilla JavaScript; no external CDN, scripts, or chart libraries are loaded.
+- Added `GET /api/eval/latest` and `GET /api/eval/reports` for read-only summaries of local JSON reports in the repository `reports/` directory, including an explicit no-report state.
+- Added bounded report reading, regular-file and symlink checks, metric/flag validation, safe invalid-report handling, and omission of per-example query/response text from API summaries.
+- Added visualizations for overall/per-intent accuracy, rubric averages, benchmark size/intent coverage, human-review metadata, and optional base-vs-candidate comparison deltas.
+- Added dashboard/API tests and updated the README and implementation plan with local run steps and evaluation boundaries.
+
+### Evaluation boundaries
+
+- The benchmark remains **Synthetic v1** and is not human-reviewed. The default judge remains deterministic and heuristic; no live LLM judge or real-world accuracy claim is introduced.
+- Comparison deltas are shown only when optional comparison metadata is already present in a report; the dashboard does not run a second evaluation or infer missing comparisons.
+
+### Verification
+
+- `python -m pytest -q`: **89 tests passed** (75 existing plus 14 dashboard/report tests).
+- `python -m pytest --cov=zuban_ai --cov-report=term-missing -q`: **81.00% total coverage**, above the configured 80% minimum.
+- `python -m compileall -q src tests`: passed.
+- Ruff is declared in the development extras, but `ruff check .` could not be executed in the build environment because the Ruff executable was not installed and package-index access was unavailable. Run it after installing `.[dev]`.
+
 ## [0.2.0] — 2026-12-06
 
 ### Added
