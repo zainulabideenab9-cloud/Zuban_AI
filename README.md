@@ -2,15 +2,15 @@
 
 **Roman Urdu Agentic E-Commerce Suite & Eval Engine**
 
-Zuban AI is a Python-based project combining (1) a Roman Urdu evaluation and fine-tuning workflow with (2) an agentic e-commerce customer-support interface, initially targeting WhatsApp Business. This repository currently contains **Chunks 1–9: a runnable local backend, offline evaluation and fine-tuning foundations, Meta webhook parsing/security, demo commerce workflows, offline multimodal/session foundations, and a local evaluation dashboard**. It is not a production chatbot.
+Zuban AI is a Python-based project combining (1) a Roman Urdu evaluation and fine-tuning workflow with (2) an agentic e-commerce customer-support interface, initially targeting WhatsApp Business. This repository currently contains **Chunks 1–10: a runnable local backend, offline evaluation and fine-tuning foundations, hardened Meta webhooks, demo commerce workflows, a Meta Cloud API client, persistent inbound idempotency, and a reviewed Cloud Run public-webhook split**. Meta and GCP resources are not provisioned; this is not yet a live production chatbot.
 
-## Current status (Chunks 1–9; Chunk 9 is deployment tooling only)
+## Current status (Chunks 1–10; source package only, no live Meta/GCP setup)
 
 Implemented:
 - FastAPI application with `GET /health`.
 - `POST /webhook/whatsapp` parses Meta `whatsapp_business_account` envelopes, extracts typed text/audio events, safely acknowledges status-only and unsupported messages, and retains the Chunk 1 simplified payload contract.
 - `GET /webhook/whatsapp` implements the Meta verification handshake using `WHATSAPP_VERIFY_TOKEN`.
-- Optional HMAC-SHA256 validation of the raw request body using `X-Hub-Signature-256` and `WHATSAPP_APP_SECRET`; invalid/missing signatures are rejected when a secret is configured.
+- Production fail-closed HMAC-SHA256 validation of exact raw request bytes using `X-Hub-Signature-256` and `WHATSAPP_APP_SECRET`; unsigned requests are permitted only in explicitly configured local development.
 - Deterministic, rule-based classification for six intents.
 - Typed evaluation score structures for Correctness, Language Understanding, and Tone (each 1–5), plus an aggregate.
 - A 100-query Roman Urdu benchmark v1 across six intents (`data/eval/roman_urdu_benchmark_v1.json`). It is synthetic engineering test data, explicitly **not human-curated gold data**, and requires human review.
@@ -25,13 +25,13 @@ Implemented:
 - Text webhook events pass through intent router → specialist workflow → structured response. Sender identifiers are hashed before persistence; no phone number is stored in plaintext by the new services.
 - ASR/TTS provider protocols and deterministic offline fake/unavailable adapters; no real speech provider, media retrieval, or accuracy claim.
 - Audio events call the ASR interface; unavailable, failed, empty, or low-confidence transcription returns a Roman Urdu type-or-retry message without inventing a transcript and without automatic human handoff.
-- Pure WhatsApp text, interactive quick-reply, and audio payload builders; no outbound message is sent. Audio payloads are created only when a TTS adapter returns a media ID.
+- WhatsApp text, interactive quick-reply, audio, and `hello_world` template payload builders; async Meta Graph API client with bounded retry/backoff and sanitized errors. Audio payloads are created only when a TTS adapter returns a media ID.
 - A session-store protocol and thread-safe in-memory TTL implementation. Sessions contain only a hashed sender identifier, last intent, last user-provided order reference, turn count, and timestamps; Redis is a future adapter.
-- Text responses for order/return/refund/complaint intents include the Track Order, Return Item, and Talk to Human quick-reply labels.
+- Incoming Meta text/audio events connect to outbound reply delivery when the access token and Phone Number ID are configured. Persistent inbound idempotency stores the Meta message ID and sender hash, not the raw sender or message text. Text responses for commerce intents include the Track Order, Return Item, and Talk to Human quick-reply buttons.
 - Unit tests, GitHub Actions Ruff/coverage guardrails, and hardened local/Cloud Run Docker scaffolding.
-- Chunk 9 deployment package: private-by-default Cloud Run template, Artifact Registry build/push, Secret Manager resource setup, one-off DB bootstrap, smoke-test scripts, and GitHub OIDC/WIF deployment workflow.
+- Chunk 9/10 deployment package: private main Cloud Run service plus a separate webhook-only app/template and guarded public deployment script; Secret Manager references include the Meta access token.
 
-Not implemented yet: live Meta app configuration and WhatsApp delivery, real ASR/TTS providers or audio media retrieval, Redis production session storage, LLM calls, LangGraph orchestration, production PostgreSQL/Redis operations, production-grade PII encryption, human review of the synthetic benchmark, calibrated live LLM-as-a-judge, real LoRA/QLoRA training, GPU runs, production registry operations, live GCP provisioning/deployment/autoscaling, public webhook ingress design, and production observability. These remain roadmap items.
+Not completed yet: Meta app/WABA/phone-number setup, production credentials, public HTTPS callback, live Meta verification or message delivery, real ASR/TTS providers or audio media retrieval, Redis production session storage, LLM calls, LangGraph orchestration, production PostgreSQL/Redis operations, production-grade PII encryption, human review of the synthetic benchmark, calibrated live LLM-as-a-judge, real LoRA/QLoRA training, GPU runs, production registry operations, GCP provisioning/deployment/autoscaling, and production observability. Chunk 10 supplies the code and a reviewed two-service deployment design only.
 
 ## Architecture (target direction)
 
@@ -60,7 +60,7 @@ The initial router is deliberately deterministic so its behavior can be tested w
 
 ## Requirements and implementation plan
 
-See [`docs/implementation-plan.md`](docs/implementation-plan.md) for the phased roadmap and an explicit mapping of FR-01–FR-11 and NFR-01–NFR-12 to chunks and current status.
+See [`docs/implementation-plan.md`](docs/implementation-plan.md) for the phased roadmap and an explicit mapping of FR-01–FR-11 and NFR-01–NFR-12 to chunks and current status. For the exact Meta account, token, webhook, and live-test checklist, see [`docs/whatsapp-live-setup.md`](docs/whatsapp-live-setup.md).
 
 ## Local setup
 
@@ -79,7 +79,7 @@ source .venv/bin/activate
 python -m pip install --upgrade pip
 python -m pip install -e ".[dev]"
 cp .env.example .env   # Windows PowerShell: Copy-Item .env.example .env
-python -m zuban_ai.db_init  # create the configured local schema before commerce webhook use
+python -m zuban_ai.db_init  # create missing local tables, including inbound deduplication
 python -m pytest -q
 python -m ruff check .
 python -m pytest --cov=zuban_ai --cov-report=term-missing
@@ -87,11 +87,14 @@ python -m pytest --cov=zuban_ai --cov-report=term-missing
 # Generate a local deterministic evaluation report (creates reports/ if needed)
 python -m zuban_ai.eval.runner --dataset data/eval/roman_urdu_benchmark_v1.json --adapter rule --out reports/eval_report.json
 
-# Start the local API and dashboard
+# Start the local API and dashboard (private main application)
 uvicorn zuban_ai.main:app --reload
+
+# Optional: start only the webhook routes on a separate local port
+uvicorn zuban_ai.webhook_app:app --reload --port 8001
 ```
 
-The API is then available at `http://127.0.0.1:8000`; open the dashboard at `http://127.0.0.1:8000/dashboard`. Interactive API documentation is at `/docs`. The evaluation command is optional: without a JSON report in `reports/`, the dashboard and APIs show an honest no-report state. The `.env` file is optional for this scaffold. `DATABASE_URL` defaults to local SQLite (`sqlite:///./zuban_ai.db`); `CONVERSATION_SESSION_TTL_SECONDS` defaults to 1800; configure a PostgreSQL SQLAlchemy URL for a PostgreSQL-compatible deployment. Configuration is read from environment variables; `.env.example` contains empty setting names only. With `WHATSAPP_APP_SECRET` unset, signature enforcement is disabled for local development; configure it before exposing the endpoint to Meta.
+The API is then available at `http://127.0.0.1:8000`; open the dashboard at `http://127.0.0.1:8000/dashboard`. Interactive API documentation is at `/docs`. The evaluation command is optional: without a JSON report in `reports/`, the dashboard and APIs show an honest no-report state. The `.env` file is optional for the offline scaffold. `DATABASE_URL` defaults to local SQLite (`sqlite:///./zuban_ai.db`); `CONVERSATION_SESSION_TTL_SECONDS` defaults to 1800. Run `python -m zuban_ai.db_init` to create the new inbound-idempotency table before Meta-envelope webhook tests. In local development, unsigned requests are allowed only when `WHATSAPP_ALLOW_UNSIGNED_WEBHOOKS=true`; production always requires `WHATSAPP_APP_SECRET` and a valid signature. Do not expose the main dashboard app publicly.
 
 ### Local endpoints
 
@@ -99,8 +102,8 @@ The API is then available at `http://127.0.0.1:8000`; open the dashboard at `htt
 - `GET /health/live` — process liveness.
 - `GET /health/ready` — checks a SQL `SELECT 1` session and configured local model-registry file; no third-party network calls.
 - `GET /webhook/whatsapp` — verifies Meta's `subscribe` handshake only when `WHATSAPP_VERIFY_TOKEN` is configured.
-- `POST /webhook/whatsapp` — parses Meta webhook envelopes and validates `X-Hub-Signature-256` when `WHATSAPP_APP_SECRET` is configured. The simplified Chunk 1 payload remains supported. No messages are sent and no media is downloaded. Text events run locally through deterministic commerce workflows and include quick-reply labels for supported commerce intents. Audio events pass through an ASR interface; the default adapter is unavailable and returns a safe type-or-retry response. Offline fake providers are used only for tests.
-- `GET /dashboard` — serves the self-contained local evaluation dashboard.
+- `POST /webhook/whatsapp` — validates raw-body HMAC in production, parses Meta webhook envelopes, suppresses duplicate inbound message IDs using the database, runs local specialist workflows, and sends text/interactive/audio replies through the Graph API client when credentials are configured. The simplified Chunk 1 payload remains supported for local compatibility. The default ASR/TTS adapters remain unavailable.
+- `GET /dashboard` — serves the self-contained local evaluation dashboard. Keep the main app private when deploying to Cloud Run.
 - `GET /api/eval/latest` — returns the newest valid report summary, or `status: no_report`; malformed/unreadable latest reports return a controlled 422 response.
 - `GET /api/eval/reports` — lists report summaries newest-first and marks invalid files without returning their contents. Both APIs read only direct regular `.json` files in the repository `reports/` directory, impose a 5 MiB per-file limit, and omit per-example query/response text.
 

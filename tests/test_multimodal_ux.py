@@ -131,6 +131,7 @@ def test_session_order_reference_reused_on_followup_turn(seeded_app_db):
     message["text"]["body"] = "Mera order DEMO-ORDER-001 kahan hai?"
     client = TestClient(main.app)
     first = client.post("/webhook/whatsapp", json=payload)
+    message["id"] = "wamid.TEST_SECOND_TURN"
     message["text"]["body"] = "Mera order ka status bata dein"
     second = client.post("/webhook/whatsapp", json=payload)
     assert first.status_code == second.status_code == 200

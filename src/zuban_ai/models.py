@@ -71,3 +71,15 @@ class Complaint(Base):
     message: Mapped[str] = mapped_column(Text)
     status: Mapped[str] = mapped_column(String(30), default="open")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class WhatsAppInboundMessage(Base):
+    """Persistent inbound message claim used to prevent duplicate processing."""
+    __tablename__ = "whatsapp_inbound_messages"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    message_id: Mapped[str] = mapped_column(String(255), unique=True, index=True)
+    sender_hash: Mapped[str] = mapped_column(String(64), index=True)
+    status: Mapped[str] = mapped_column(String(24), default="processing")
+    delivery_status: Mapped[str] = mapped_column(String(24), default="pending")
+    created_at: Mapped[float] = mapped_column(Float)
+    updated_at: Mapped[float] = mapped_column(Float)

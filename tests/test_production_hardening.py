@@ -2,9 +2,11 @@ import base64
 import json
 from pathlib import Path
 
+import pytest
 from fastapi.testclient import TestClient
 
 from zuban_ai.config import get_settings
+from zuban_ai.database import create_tables, reset_database_caches
 from zuban_ai.main import _webhook_limiter, app
 from zuban_ai.observability import JsonFormatter, get_trace_id
 from zuban_ai.pii import LocalTestAesGcm
@@ -12,6 +14,18 @@ from zuban_ai.rate_limit import InMemoryRateLimiter
 
 client = TestClient(app)
 FIXTURES = Path(__file__).parent / "fixtures"
+
+
+@pytest.fixture(autouse=True)
+def isolated_webhook_database(monkeypatch, tmp_path):
+    monkeypatch.setenv("DATABASE_URL", f"sqlite:///{(tmp_path / 'hardening.db').as_posix()}")
+    monkeypatch.delenv("WHATSAPP_APP_SECRET", raising=False)
+    get_settings.cache_clear()
+    reset_database_caches()
+    create_tables()
+    yield
+    get_settings.cache_clear()
+    reset_database_caches()
 
 
 def test_trace_id_is_propagated_and_invalid_value_replaced():

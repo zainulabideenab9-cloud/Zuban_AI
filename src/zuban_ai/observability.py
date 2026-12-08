@@ -13,7 +13,8 @@ _TRACE_RE = re.compile(r"^[A-Za-z0-9._-]{1,128}$")
 _SENSITIVE_KEYS = {
     "authorization", "cookie", "set-cookie", "secret", "token", "signature",
     "x-hub-signature-256", "phone", "phone_number", "sender_id", "message",
-    "message_body", "body", "text", "api_key", "password",
+    "message_body", "body", "text", "api_key", "password", "recipient", "to",
+    "phone_number_id", "business_account_id",
 }
 
 
@@ -30,7 +31,7 @@ def _safe_fields(fields: dict[str, Any]) -> dict[str, Any]:
     for key, value in fields.items():
         normalized = key.lower().replace("-", "_")
         if normalized in _SENSITIVE_KEYS or any(
-            marker in normalized for marker in ("secret", "token", "signature", "phone", "message", "sender")
+            marker in normalized for marker in ("secret", "token", "signature", "phone", "message", "sender", "recipient")
         ):
             continue
         if isinstance(value, (str, int, float, bool)) or value is None:

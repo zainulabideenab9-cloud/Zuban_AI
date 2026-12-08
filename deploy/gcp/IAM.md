@@ -22,8 +22,8 @@ Use separate identities for deployment and runtime.
 
 Create a separate user-managed runtime service account. Grant:
 
-- `roles/secretmanager.secretAccessor` on only the three named secrets
-  (`DATABASE_URL`, `WHATSAPP_VERIFY_TOKEN`, `WHATSAPP_APP_SECRET`).
+- `roles/secretmanager.secretAccessor` on only the required named secrets
+  (`DATABASE_URL`, `WHATSAPP_VERIFY_TOKEN`, `WHATSAPP_APP_SECRET`, `WHATSAPP_ACCESS_TOKEN`).
 - `roles/cloudsql.client` if Cloud SQL PostgreSQL is attached.
 
 Do not grant Owner, Editor, project-wide Secret Manager administration, or
@@ -40,9 +40,12 @@ history, logs, or this deployment package.
 
 ## Public access warning
 
-The deploy script intentionally uses `--no-allow-unauthenticated`. The current
-`/dashboard` and evaluation APIs do not implement application authentication.
-Meta webhook callbacks also cannot normally present a Google IAM identity
-token. Do not make the whole service public until an explicit ingress and
-application-authentication design protects the dashboard and APIs while
-allowing the required webhook flow.
+The main deploy script intentionally uses `--no-allow-unauthenticated` and runs
+`zuban_ai.main:app` privately. Meta callbacks cannot normally present a Google
+IAM identity token. Chunk 10 adds a separate `zuban_ai.webhook_app:app` entry
+point that mounts only `/webhook/whatsapp` and health routes; its dedicated
+deployment script enables public invocation only after the explicit
+`CONFIRM_PUBLIC_WEBHOOK_SERVICE=YES` guard. Never make the dashboard-bearing
+main service public. The public webhook service still requires GET verify-token
+checks, POST HMAC signature verification, bounded request size, and rate
+limiting.

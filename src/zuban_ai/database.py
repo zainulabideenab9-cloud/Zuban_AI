@@ -1,17 +1,22 @@
 """Database engine/session helpers; SQLite locally and PostgreSQL-compatible."""
 from functools import lru_cache
+from weakref import WeakSet
 
 from sqlalchemy import create_engine
+from sqlalchemy.engine import Engine
 from sqlalchemy.orm import sessionmaker
 
 from zuban_ai.config import get_settings
 from zuban_ai.models import Base
+
+_cached_engines: WeakSet[Engine] = WeakSet()
 
 
 @lru_cache(maxsize=8)
 def _factory(database_url: str):
     kwargs = {"check_same_thread": False} if database_url.startswith("sqlite") else {}
     engine = create_engine(database_url, connect_args=kwargs, pool_pre_ping=True)
+    _cached_engines.add(engine)
     return engine, sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
 
 
@@ -36,6 +41,10 @@ def get_db_session():
 
 
 def reset_database_caches() -> None:
+    """Dispose cached engines before clearing them (primarily for isolated tests)."""
+    for engine in list(_cached_engines):
+        engine.dispose()
+    _cached_engines.clear()
     _factory.cache_clear()
 
 

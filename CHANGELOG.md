@@ -2,6 +2,34 @@
 
 All notable changes to Zuban AI are documented here.
 
+## [0.5.0] — 2026-12-08
+
+### Added — Chunk 10
+
+- Added Meta Cloud API settings for access token, Phone Number ID, WABA ID, configurable Graph API version, timeout, retries/backoff, unsigned-local-webhook policy, request-size limit, and inbound dedupe lease.
+- Hardened GET verification with constant-time token comparison and bounded challenge validation; hardened POST verification with exact raw-body HMAC-SHA256, strict signature format, duplicate-header rejection, body-size limit, and production fail-closed behavior.
+- Added async Meta Graph API send client with Bearer authentication, bounded timeout, retry handling for 408/429/5xx and transport errors, `Retry-After` support, and sanitized error metadata.
+- Connected incoming text/audio workflows to outbound text, interactive quick-reply, or audio payload delivery when credentials are configured; local development remains offline when credentials are absent.
+- Added persistent inbound message claims and deduplication using a new SQLAlchemy table; only a sender hash and Meta message ID are stored, not the raw sender or message text.
+- Added safe outbound delivery logging, `hello_world` template payload support, and `scripts/test_whatsapp_live.py` with an offline `--dry-run` mode.
+- Added a webhook-only FastAPI entry point and a separate, explicitly guarded public Cloud Run webhook deployment template/script; the dashboard-bearing main service remains private.
+- Updated environment examples, Secret Manager references, Cloud Run settings, README, implementation plan, deployment runbook, and exact Meta setup checklist.
+- Added mocked Graph API, signature-edge-case, production fail-closed, webhook-send, deduplication, and webhook-only routing tests.
+
+### Verification
+
+- `python -m pytest -q`: **123 tests passed, 0 failed** (96-test Chunks 1–9 baseline retained; 27 Chunk 10 tests added).
+- `python -m pytest --cov=zuban_ai --cov-report=term-missing --cov-fail-under=80 -q`: **81.33% total coverage**, above the configured 80% minimum.
+- Ruff: **not locally verifiable in this environment**. The Ruff executable/module was absent and package-index network access was unavailable, so `python -m ruff check .` could not run. Ruff remains declared in `.[dev]` and CI; run it in an environment with the dev dependencies installed before merge.
+- All Meta API tests use `httpx.MockTransport` or patched local send functions. **No live Meta API calls, credential entry, GitHub push, or Cloud Run deployment were performed.**
+
+### Explicit boundaries
+
+- Meta app, WABA, test/production phone number, System User token, App Secret, Verify Token, and approved test recipient still require the operator's Meta account.
+- Live inbound callbacks and outbound delivery require the public HTTPS URL from the separate webhook-only Cloud Run service. That service has not been deployed.
+- The webhook performs bounded synchronous outbound sends; a durable Cloud Tasks/Pub/Sub worker is not provisioned. A network timeout can be ambiguous and may result in a duplicate outbound send on retry.
+- Existing process-local sessions/rate limiting and unavailable real ASR/TTS adapters remain production limitations.
+
 ## [0.4.0] — 2026-12-07
 
 ### Added — Chunk 9

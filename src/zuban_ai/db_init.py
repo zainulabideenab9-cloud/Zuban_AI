@@ -1,7 +1,8 @@
-"""Explicit one-off database schema bootstrap command.
+"""Explicit one-off additive database schema bootstrap command.
 
-This uses SQLAlchemy ``create_all`` for an empty database only. It is not a
-schema migration system and must not be used to evolve an existing schema.
+SQLAlchemy ``create_all`` creates missing tables (including the Chunk 10
+WhatsApp inbound idempotency table) but does not alter existing tables. It is
+not a general schema migration system; review each schema change before use.
 """
 
 from zuban_ai.database import create_tables

@@ -14,8 +14,9 @@ for name in PROJECT_ID REGION JOB_NAME IMAGE_URI RUNTIME_SERVICE_ACCOUNT CLOUD_S
   require_value "$name"
 done
 
-# One-off bootstrap for a newly provisioned, empty database only. This is not
-# an Alembic migration and must not be used to update an existing schema.
+# One-off additive bootstrap: creates missing tables, including the Chunk 10
+# WhatsApp inbound deduplication table. It does not alter existing tables and
+# is not a replacement for a general migration framework.
 gcloud run jobs deploy "$JOB_NAME" \
   --image "$IMAGE_URI" \
   --project "$PROJECT_ID" \

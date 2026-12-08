@@ -9,7 +9,7 @@ fi
 gcloud services enable secretmanager.googleapis.com --project "$PROJECT_ID"
 
 # Create secret containers only. This script never accepts or uploads values.
-for secret_name in DATABASE_URL WHATSAPP_VERIFY_TOKEN WHATSAPP_APP_SECRET; do
+for secret_name in DATABASE_URL WHATSAPP_VERIFY_TOKEN WHATSAPP_APP_SECRET WHATSAPP_ACCESS_TOKEN; do
   if gcloud secrets describe "$secret_name" --project "$PROJECT_ID" >/dev/null 2>&1; then
     printf 'Secret resource already exists: %s\n' "$secret_name"
   else

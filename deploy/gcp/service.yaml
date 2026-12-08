@@ -45,6 +45,29 @@ spec:
                 secretKeyRef:
                   key: latest
                   name: WHATSAPP_APP_SECRET
+            - name: WHATSAPP_ACCESS_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  key: latest
+                  name: WHATSAPP_ACCESS_TOKEN
+            - name: WHATSAPP_PHONE_NUMBER_ID
+              value: ${WHATSAPP_PHONE_NUMBER_ID}
+            - name: WHATSAPP_BUSINESS_ACCOUNT_ID
+              value: ${WHATSAPP_BUSINESS_ACCOUNT_ID}
+            - name: WHATSAPP_GRAPH_API_VERSION
+              value: v27.0
+            - name: WHATSAPP_API_TIMEOUT_SECONDS
+              value: "5"
+            - name: WHATSAPP_MAX_RETRIES
+              value: "1"
+            - name: WHATSAPP_RETRY_BASE_SECONDS
+              value: "0.5"
+            - name: WHATSAPP_ALLOW_UNSIGNED_WEBHOOKS
+              value: "false"
+            - name: WHATSAPP_WEBHOOK_MAX_BODY_BYTES
+              value: "1048576"
+            - name: WHATSAPP_DEDUPE_LEASE_SECONDS
+              value: "300"
           startupProbe:
             httpGet:
               path: /health/live

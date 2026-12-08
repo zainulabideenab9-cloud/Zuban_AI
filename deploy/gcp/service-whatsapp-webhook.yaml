@@ -1,0 +1,87 @@
+# Separate public webhook-only Cloud Run service template.
+# Do not deploy until docs/whatsapp-live-setup.md and docs/deployment.md are reviewed.
+apiVersion: serving.knative.dev/v1
+kind: Service
+metadata:
+  name: ${WHATSAPP_WEBHOOK_SERVICE_NAME}
+  namespace: ${PROJECT_NUMBER}
+  annotations:
+    run.googleapis.com/ingress: all
+spec:
+  template:
+    metadata:
+      annotations:
+        run.googleapis.com/cloudsql-instances: ${CLOUD_SQL_INSTANCE}
+    spec:
+      serviceAccountName: ${RUNTIME_SERVICE_ACCOUNT}
+      containers:
+        - image: ${IMAGE_URI}
+          command: ["uvicorn"]
+          args: ["zuban_ai.webhook_app:app", "--host", "0.0.0.0", "--port", "8080"]
+          ports:
+            - name: http1
+              containerPort: 8080
+          env:
+            - name: ENVIRONMENT
+              value: production
+            - name: LOG_LEVEL
+              value: INFO
+            - name: MODEL_REGISTRY_PATH
+              value: data/registry/models.json
+            - name: WEBHOOK_RATE_LIMIT_PER_MINUTE
+              value: "120"
+            - name: WHATSAPP_ALLOW_UNSIGNED_WEBHOOKS
+              value: "false"
+            - name: WHATSAPP_GRAPH_API_VERSION
+              value: v27.0
+            - name: WHATSAPP_API_TIMEOUT_SECONDS
+              value: "5"
+            - name: WHATSAPP_MAX_RETRIES
+              value: "1"
+            - name: WHATSAPP_RETRY_BASE_SECONDS
+              value: "0.5"
+            - name: WHATSAPP_WEBHOOK_MAX_BODY_BYTES
+              value: "1048576"
+            - name: WHATSAPP_DEDUPE_LEASE_SECONDS
+              value: "300"
+            - name: WHATSAPP_PHONE_NUMBER_ID
+              value: ${WHATSAPP_PHONE_NUMBER_ID}
+            - name: WHATSAPP_BUSINESS_ACCOUNT_ID
+              value: ${WHATSAPP_BUSINESS_ACCOUNT_ID}
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  key: latest
+                  name: DATABASE_URL
+            - name: WHATSAPP_VERIFY_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  key: latest
+                  name: WHATSAPP_VERIFY_TOKEN
+            - name: WHATSAPP_APP_SECRET
+              valueFrom:
+                secretKeyRef:
+                  key: latest
+                  name: WHATSAPP_APP_SECRET
+            - name: WHATSAPP_ACCESS_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  key: latest
+                  name: WHATSAPP_ACCESS_TOKEN
+          startupProbe:
+            httpGet:
+              path: /health/live
+              port: 8080
+            timeoutSeconds: 3
+            periodSeconds: 10
+            failureThreshold: 3
+          livenessProbe:
+            httpGet:
+              path: /health/live
+              port: 8080
+            timeoutSeconds: 3
+            periodSeconds: 30
+            failureThreshold: 3
+  traffic:
+    - latestRevision: true
+      percent: 100
