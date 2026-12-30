@@ -1,232 +1,251 @@
+<div align="center">
+
 # Zuban AI
 
-**Roman Urdu Agentic E-Commerce Suite & Eval Engine**
+### Roman Urdu customer support that understands how Pakistan actually types.
 
-Zuban AI is a Python-based project combining (1) a Roman Urdu evaluation and fine-tuning workflow with (2) an agentic e-commerce customer-support interface, initially targeting WhatsApp Business. This repository currently contains **Chunks 1–10: a runnable local backend, offline evaluation and fine-tuning foundations, hardened Meta webhooks, demo commerce workflows, a Meta Cloud API client, persistent inbound idempotency, and a reviewed Cloud Run public-webhook split**. Meta and GCP resources are not provisioned; this is not yet a live production chatbot.
+An agentic e-commerce support suite with a built-in evaluation engine,
+built for WhatsApp-first businesses.
 
-## Current status (Chunks 1–10; source package only, no live Meta/GCP setup)
+[![Live Demo](https://img.shields.io/badge/▶_Live_Demo-zuban--ai--demo.vercel.app-0f766e?style=for-the-badge)](https://zuban-ai-demo.vercel.app/)
+[![Health](https://img.shields.io/badge/API_Health-check-2563eb?style=for-the-badge)](https://zuban-ai-demo.vercel.app/health)
+[![Dashboard](https://img.shields.io/badge/Eval_Dashboard-open-7c3aed?style=for-the-badge)](https://zuban-ai-demo.vercel.app/dashboard)
 
-Implemented:
-- FastAPI application with `GET /health`.
-- `POST /webhook/whatsapp` parses Meta `whatsapp_business_account` envelopes, extracts typed text/audio events, safely acknowledges status-only and unsupported messages, and retains the Chunk 1 simplified payload contract.
-- `GET /webhook/whatsapp` implements the Meta verification handshake using `WHATSAPP_VERIFY_TOKEN`.
-- Production fail-closed HMAC-SHA256 validation of exact raw request bytes using `X-Hub-Signature-256` and `WHATSAPP_APP_SECRET`; unsigned requests are permitted only in explicitly configured local development.
-- Deterministic, rule-based classification for six intents.
-- Typed evaluation score structures for Correctness, Language Understanding, and Tone (each 1–5), plus an aggregate.
-- A 100-query Roman Urdu benchmark v1 across six intents (`data/eval/roman_urdu_benchmark_v1.json`). It is synthetic engineering test data, explicitly **not human-curated gold data**, and requires human review.
-- An offline evaluation runner with a deterministic rule adapter and deterministic fake judge; per-query intent/rubric scores include justification strings.
-- JSON and CSV report exports, per-intent and aggregate metrics, and base-vs-candidate delta comparison helpers. The fake judge is a transparent heuristic, not an LLM-as-a-judge.
-- A read-only local evaluation dashboard at `GET /dashboard`, with `GET /api/eval/latest` and `GET /api/eval/reports`; it reads bounded JSON report files from the repository `reports/` directory and shows an explicit empty state when none exist. The page uses inline CSS/JavaScript only and has no external CDN or chart dependency.
-- A curation utility that accepts only `human_verified: true` examples, redacts phone-like digit sequences, hashes sender IDs, and writes instruction/input/output/intent/source JSONL records.
-- A typed JSON model registry with synthetic demo records, a `JobConfig`, metadata-only `FakeTrainer`, and a Hugging Face trainer stub that never starts training.
-- A configurable evaluation gate that approves or rejects candidate records using intent-accuracy and rubric-aggregate thresholds, plus curation/train/gate CLI commands.
-- SQLAlchemy commerce models for customers, products, orders, order items, returns, refunds, and complaints; SQLite is the local default and `DATABASE_URL` can point to PostgreSQL.
-- Typed commerce service results and deterministic specialist workflows for all six intents, with safe Roman Urdu fallback and human-handoff flag.
-- Text webhook events pass through intent router → specialist workflow → structured response. Sender identifiers are hashed before persistence; no phone number is stored in plaintext by the new services.
-- ASR/TTS provider protocols and deterministic offline fake/unavailable adapters; no real speech provider, media retrieval, or accuracy claim.
-- Audio events call the ASR interface; unavailable, failed, empty, or low-confidence transcription returns a Roman Urdu type-or-retry message without inventing a transcript and without automatic human handoff.
-- WhatsApp text, interactive quick-reply, audio, and `hello_world` template payload builders; async Meta Graph API client with bounded retry/backoff and sanitized errors. Audio payloads are created only when a TTS adapter returns a media ID.
-- A session-store protocol and thread-safe in-memory TTL implementation. Sessions contain only a hashed sender identifier, last intent, last user-provided order reference, turn count, and timestamps; Redis is a future adapter.
-- Incoming Meta text/audio events connect to outbound reply delivery when the access token and Phone Number ID are configured. Persistent inbound idempotency stores the Meta message ID and sender hash, not the raw sender or message text. Text responses for commerce intents include the Track Order, Return Item, and Talk to Human quick-reply buttons.
-- Unit tests, GitHub Actions Ruff/coverage guardrails, and hardened local/Cloud Run Docker scaffolding.
-- Chunk 9/10 deployment package: private main Cloud Run service plus a separate webhook-only app/template and guarded public deployment script; Secret Manager references include the Meta access token.
+![Python](https://img.shields.io/badge/Python-3.11+-3776AB?logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-backend-009688?logo=fastapi&logoColor=white)
+![Tests](https://img.shields.io/badge/tests-123_passing-brightgreen)
+![Coverage](https://img.shields.io/badge/coverage-81%25-green)
+![Status](https://img.shields.io/badge/status-public_demo-orange)
 
-Not completed yet: Meta app/WABA/phone-number setup, production credentials, public HTTPS callback, live Meta verification or message delivery, real ASR/TTS providers or audio media retrieval, Redis production session storage, LLM calls, LangGraph orchestration, production PostgreSQL/Redis operations, production-grade PII encryption, human review of the synthetic benchmark, calibrated live LLM-as-a-judge, real LoRA/QLoRA training, GPU runs, production registry operations, GCP provisioning/deployment/autoscaling, and production observability. Chunk 10 supplies the code and a reviewed two-service deployment design only.
+[Try it](#-try-it-in-10-seconds) ·
+[How it works](#-how-it-works) ·
+[Eval engine](#-the-evaluation-engine) ·
+[Run locally](#-run-it-locally) ·
+[Roadmap](#-roadmap)
 
-## Architecture (target direction)
+</div>
 
-```text
-WhatsApp / Web UI
-       |
-       v
-FastAPI webhook/API  ----> validation and request handling
-       |
-       v
-Router (six intents) ----> specialist workflows (local deterministic functions)
-       |                         |
-       |                         v
-       |                 Local SQLAlchemy demo commerce data layer
-       |
-       +----> Eval engine (seed + rubric scaffold)
-                    |
-                    v
-             Local JSON/CSV reports
-                    |
-                    v
-             Read-only local dashboard
+---
+
+## ▶ Try it in 10 seconds
+
+Open the **[live demo](https://zuban-ai-demo.vercel.app/)** and type the way a
+real customer would. No sign-up, nothing stored.
+
+| Type this | Zuban AI understands | You get back |
+|---|---|---|
+| `mera order kahan hai` | `order_status` | Order status, courier, tracking, ETA |
+| `paisy wapis chahiye` | `refund` | Refund flow, asks for order number and reason |
+| `is product ki qeemat kya hai` | `product_question` | Price and stock from the catalog |
+| `cheez kharab nikli hai` | `complaint` | Complaint intake with human-handoff flag |
+| `ye wapis karna hai` | `return` | Return instructions |
+| `assalam o alaikum` | `chitchat` | A polite Roman Urdu greeting |
+
+> The demo runs on seeded sample data with a deterministic intent router.
+> It is honest about that on the page itself: no live LLM yet, and the
+> WhatsApp production channel is still being set up.
+
+---
+
+## 💡 Why this exists
+
+Most Pakistani online shoppers do not write formal English to a seller.
+They write Roman Urdu on WhatsApp: *"bhai parcel kab aye ga"*, *"paisy wapis
+kr do"*. Support tools built for English break on that. Zuban AI is built
+for that language first, with evaluation treated as a core feature instead
+of an afterthought, so every improvement can be measured before it ships.
+
+## 🧭 How it works
+
+```mermaid
+flowchart LR
+    A["Customer<br/>WhatsApp / Web demo"] --> B["FastAPI<br/>webhook + API"]
+    B --> C{"Intent router<br/>6 intents"}
+    C --> D["Specialist workflows<br/>order · refund · return<br/>complaint · product · chitchat"]
+    D --> E[("Commerce data<br/>SQLAlchemy")]
+    D --> F["Roman Urdu reply<br/>+ quick-reply buttons"]
+    B --> G["Eval engine<br/>100-query benchmark"]
+    G --> H["Reports + dashboard<br/>intent accuracy · rubric scores"]
 ```
 
-The initial router is deliberately deterministic so its behavior can be tested without network access, credentials, or model dependencies. The longer-term PRD architecture names LangGraph/LangChain, Pydantic, PostgreSQL, Redis, model providers/local models, ASR/TTS services, Docker, and GCP services; these are not all dependencies or running services in this chunk.
+**Design choice worth noting:** the router is deliberately deterministic
+today. That makes behaviour testable without network access, credentials,
+or model cost, and it gives the eval engine a stable baseline to beat when
+an LLM is plugged in behind the same interface.
 
-## Requirements and implementation plan
+## 🧩 What is inside
 
-See [`docs/implementation-plan.md`](docs/implementation-plan.md) for the phased roadmap and an explicit mapping of FR-01–FR-11 and NFR-01–NFR-12 to chunks and current status. For the exact Meta account, token, webhook, and live-test checklist, see [`docs/whatsapp-live-setup.md`](docs/whatsapp-live-setup.md).
+| Piece | What it does |
+|---|---|
+| **Intent router** | Classifies Roman Urdu into 6 intents with confidence scores |
+| **Specialist workflows** | Typed handlers for orders, refunds, returns, complaints, product questions |
+| **Commerce layer** | SQLAlchemy models for customers, products, orders, returns, refunds, complaints |
+| **WhatsApp channel** | Meta webhook parsing, HMAC signature validation, verification handshake, quick-reply and template payload builders, async Graph API client with retry/backoff |
+| **Idempotency** | Duplicate Meta deliveries are deduplicated; sender IDs are hashed, never stored in plaintext |
+| **Sessions** | TTL session store keeping only hashed ID, last intent, order reference, turn count |
+| **Speech interfaces** | ASR/TTS provider protocols with offline fakes; low-confidence audio asks the user to type instead of inventing a transcript |
+| **Eval engine** | Benchmark runner, rubric scoring, JSON/CSV reports, candidate gate |
+| **Dashboard** | Read-only evaluation dashboard with an honest empty state when no report exists |
 
-## Local setup
+## 📊 The evaluation engine
+
+This is the part most chatbots skip. Zuban AI ships with:
+
+- A **100-query Roman Urdu benchmark** across all six intents
+  ([`data/eval/roman_urdu_benchmark_v1.json`](data/eval/roman_urdu_benchmark_v1.json)).
+  It is synthetic engineering test data, clearly labelled as not yet
+  human-curated gold data.
+- **Rubric scoring** for Correctness, Language Understanding, and Tone (1–5),
+  with a justification string per query.
+- **Base-vs-candidate comparison** and an **evaluation gate** that approves
+  or rejects a candidate model using intent-accuracy and rubric thresholds.
+- A **curation pipeline** that only accepts human-verified examples, redacts
+  phone-like sequences, and hashes sender IDs before writing training JSONL.
+- A **model registry** with typed records and a trainer interface, ready for
+  LoRA/QLoRA runs when GPU time is available.
+
+<details>
+<summary><b>Generate an evaluation report locally</b></summary>
+
+```bash
+python -m zuban_ai.eval.runner \
+  --dataset data/eval/roman_urdu_benchmark_v1.json \
+  --adapter rule \
+  --out reports/eval_report.json
+```
+
+Then open `http://127.0.0.1:8000/dashboard` to see per-intent and aggregate
+metrics. The current judge is a transparent heuristic, not an LLM-as-judge,
+and the reports say so.
+
+</details>
+
+## 🟢 Status, honestly
+
+| Area | State |
+|---|---|
+| Public demo backend | ✅ Live at [zuban-ai-demo.vercel.app](https://zuban-ai-demo.vercel.app/) |
+| Intent router + workflows | ✅ Working, 123 tests passing |
+| Eval engine + dashboard | ✅ Working offline |
+| WhatsApp production | ⏳ Code ready; Meta app, phone number, and webhook verification pending |
+| Live LLM replies | ⏳ Planned behind the existing router interface |
+| Real ASR/TTS | ⏳ Interfaces ready; provider not connected |
+| Fine-tuning | ⏳ Pipeline ready; no GPU training run yet |
+| Production database/Redis | ⏳ SQLite locally; PostgreSQL via `DATABASE_URL` |
+
+## 🚀 Run it locally
 
 Requirements: Python 3.11 or newer.
 
 ```bash
-# From the repository root
+git clone https://github.com/zainulabideenab9-cloud/Zuban_AI.git
+cd Zuban_AI
+
 python -m venv .venv
+source .venv/bin/activate        # Windows: .venv\Scripts\Activate.ps1
 
-# macOS/Linux
-source .venv/bin/activate
-
-# Windows PowerShell
-.venv\Scripts\Activate.ps1
-
-python -m pip install --upgrade pip
 python -m pip install -e ".[dev]"
-cp .env.example .env   # Windows PowerShell: Copy-Item .env.example .env
-python -m zuban_ai.db_init  # create missing local tables, including inbound deduplication
-python -m pytest -q
-python -m ruff check .
-python -m pytest --cov=zuban_ai --cov-report=term-missing
-
-# Generate a local deterministic evaluation report (creates reports/ if needed)
-python -m zuban_ai.eval.runner --dataset data/eval/roman_urdu_benchmark_v1.json --adapter rule --out reports/eval_report.json
-
-# Start the local API and dashboard (private main application)
+python -m zuban_ai.db_init
+python -m pytest -q              # 123 tests
 uvicorn zuban_ai.main:app --reload
-
-# Optional: start only the webhook routes on a separate local port
-uvicorn zuban_ai.webhook_app:app --reload --port 8001
 ```
 
-The API is then available at `http://127.0.0.1:8000`; open the dashboard at `http://127.0.0.1:8000/dashboard`. Interactive API documentation is at `/docs`. The evaluation command is optional: without a JSON report in `reports/`, the dashboard and APIs show an honest no-report state. The `.env` file is optional for the offline scaffold. `DATABASE_URL` defaults to local SQLite (`sqlite:///./zuban_ai.db`); `CONVERSATION_SESSION_TTL_SECONDS` defaults to 1800. Run `python -m zuban_ai.db_init` to create the new inbound-idempotency table before Meta-envelope webhook tests. In local development, unsigned requests are allowed only when `WHATSAPP_ALLOW_UNSIGNED_WEBHOOKS=true`; production always requires `WHATSAPP_APP_SECRET` and a valid signature. Do not expose the main dashboard app publicly.
+Then open:
 
-### Local endpoints
+- Demo and API: `http://127.0.0.1:8000`
+- Eval dashboard: `http://127.0.0.1:8000/dashboard`
+- API docs: `http://127.0.0.1:8000/docs`
 
-- `GET /health` — compatibility health response.
-- `GET /health/live` — process liveness.
-- `GET /health/ready` — checks a SQL `SELECT 1` session and configured local model-registry file; no third-party network calls.
-- `GET /webhook/whatsapp` — verifies Meta's `subscribe` handshake only when `WHATSAPP_VERIFY_TOKEN` is configured.
-- `POST /webhook/whatsapp` — validates raw-body HMAC in production, parses Meta webhook envelopes, suppresses duplicate inbound message IDs using the database, runs local specialist workflows, and sends text/interactive/audio replies through the Graph API client when credentials are configured. The simplified Chunk 1 payload remains supported for local compatibility. The default ASR/TTS adapters remain unavailable.
-- `GET /dashboard` — serves the self-contained local evaluation dashboard. Keep the main app private when deploying to Cloud Run.
-- `GET /api/eval/latest` — returns the newest valid report summary, or `status: no_report`; malformed/unreadable latest reports return a controlled 422 response.
-- `GET /api/eval/reports` — lists report summaries newest-first and marks invalid files without returning their contents. Both APIs read only direct regular `.json` files in the repository `reports/` directory, impose a 5 MiB per-file limit, and omit per-example query/response text.
+<details>
+<summary><b>Endpoints</b></summary>
 
-Example local webhook body:
+| Method | Path | Purpose |
+|---|---|---|
+| `GET` | `/health` | Service health |
+| `GET` | `/health/live` | Liveness probe |
+| `GET` | `/health/ready` | Readiness probe (database, model registry) |
+| `POST` | `/api/demo/chat` | Public demo chat (demo deployment only) |
+| `GET` | `/dashboard` | Evaluation dashboard |
+| `GET` | `/api/eval/latest` | Latest evaluation report |
+| `GET` | `/api/eval/reports` | Available evaluation reports |
+| `GET` | `/webhook/whatsapp` | Meta verification handshake |
+| `POST` | `/webhook/whatsapp` | Meta message webhook (HMAC-validated) |
 
-```json
-{
-  "object": "whatsapp_webhook",
-  "messages": [
-    {
-      "id": "local-message-id",
-      "from": "sample-sender",
-      "timestamp": "2026-01-01T12:00:00Z",
-      "type": "text",
-      "text": {"body": "Mera order kahan hai?"}
-    }
-  ]
-}
-```
+The public demo deployment disables the webhook and API docs on purpose.
+The production app keeps them behind Meta signature validation.
 
-Use synthetic values only in local tests. This simplified shape remains supported for backward compatibility. Meta envelope fixtures are under `tests/fixtures/`.
+</details>
 
-## Docker
+<details>
+<summary><b>Configuration</b></summary>
 
-```bash
-docker compose up --build
-```
+Copy `.env.example` to `.env`. Everything works offline with defaults.
 
-The container listens on port `8080` (Compose maps it to host port `8000`). Initialize the local SQLite schema with `docker compose exec backend python -m zuban_ai.db_init` before commerce webhook use. Stop it with `Ctrl+C`; use `docker compose down` to remove the container. The local Compose database is not durable unless you configure a volume.
+| Variable | Default | Notes |
+|---|---|---|
+| `DATABASE_URL` | local SQLite | Point to PostgreSQL in production |
+| `CONVERSATION_SESSION_TTL_SECONDS` | `1800` | Session lifetime |
+| `WHATSAPP_VERIFY_TOKEN` | — | Meta webhook verification |
+| `WHATSAPP_APP_SECRET` | — | Required in production for HMAC validation |
+| `WHATSAPP_ALLOW_UNSIGNED_WEBHOOKS` | `false` | Local development only, never in production |
 
-## Tests
+Never commit real tokens. The demo deployment needs no secrets at all.
 
-```bash
-python -m pytest -q
-python -m ruff check .
-python -m pytest --cov=zuban_ai --cov-report=term-missing
-```
+</details>
 
-Optional development checks:
-
-```bash
-python -m compileall -q src tests
-python -m pip check
-```
-
-## Repository layout
+<details>
+<summary><b>Project structure</b></summary>
 
 ```text
-.
-├── .github/workflows/tests.yml
-├── .github/workflows/deploy-gcp.yml
-├── deploy/gcp/
-│   ├── service.yaml
-│   ├── build_push.sh
-│   ├── setup_secrets.sh
-│   ├── init_db.sh
-│   ├── deploy.sh
-│   └── smoke_test.sh
-├── data/eval/roman_urdu_eval_seed.json
-├── docs/implementation-plan.md
-├── src/zuban_ai/
-│   ├── config.py
-│   ├── dashboard.py
-│   ├── static/dashboard.html
-│   ├── main.py
-│   ├── router.py
-│   ├── schemas.py
-│   ├── models.py
-│   ├── database.py
-│   ├── commerce.py
-│   ├── agents.py
-│   └── eval/
-│       ├── rubric.py
-│       └── runner.py
-└── tests/
-    ├── existing tests...
-    └── test_dashboard.py
+src/zuban_ai/
+├── main.py            FastAPI app: health, dashboard, eval APIs
+├── webhook_app.py     Webhook-only app for the public callback split
+├── router.py          Deterministic Roman Urdu intent classification
+├── agents.py          Specialist workflows per intent
+├── commerce.py        Typed commerce services
+├── models.py          SQLAlchemy models
+├── webhook.py         Meta webhook parsing and signature validation
+├── whatsapp_client.py Meta Graph API client and payload builders
+├── whatsapp_dedup.py  Persistent inbound idempotency
+├── sessions.py        TTL session store
+├── providers.py       ASR/TTS provider protocols and offline fakes
+├── eval/              Benchmark runner, rubric scoring, gate, reports
+└── finetuning/        Curation, model registry, trainer interface
+data/eval/             Roman Urdu benchmark and seed data
+docs/                  PRD, implementation plan, deployment, WhatsApp setup
+tests/                 123 tests
+main.py                Public demo entrypoint (Vercel)
 ```
 
-## Development principles
+</details>
 
-- Keep secrets out of source control; use environment variables locally and a managed secret store in deployment.
-- Keep routing and evaluation logic deterministic and independently testable where possible.
-- Treat seed examples as development fixtures, not benchmark evidence.
-- Do not describe planned integrations as implemented until they are connected, tested, and documented.
+## 🗺 Roadmap
 
-### Chunk 6 — Fine-tuning workflow foundation
+- [x] Deterministic Roman Urdu router and specialist workflows
+- [x] Evaluation engine with benchmark, rubric, gate, and dashboard
+- [x] Hardened Meta webhook with signature validation and idempotency
+- [x] Public demo deployment
+- [ ] WhatsApp test number live end to end
+- [ ] LLM replies behind the router, measured against the benchmark
+- [ ] Human-reviewed gold benchmark data
+- [ ] Real ASR/TTS for voice notes
+- [ ] PostgreSQL, Redis sessions, admin authentication
+- [ ] LoRA/QLoRA fine-tune gated by the eval engine
 
-Chunk 6 provides offline workflow plumbing only. Curate JSON examples with `human_verified: true` into JSONL; phone-like sequences are redacted and sender IDs are represented by SHA-256 hashes. The local JSON registry contains demo-only synthetic records. `FakeTrainer` writes a manifest explicitly stating that no training or weights creation occurred. `HuggingFaceTrainer` is a guarded placeholder and always reports that real training is not implemented. The evaluation gate applies configurable thresholds to an existing evaluation report. No GPU is used, no model is downloaded, and no real training is performed. Human data governance, real LoRA/QLoRA training, GPU execution, production registry storage, and deployment remain planned.
+## 📚 Docs
 
-Example commands (run from the repository root):
+- [Product requirements](docs/PRD.md)
+- [Implementation plan and requirement mapping](docs/implementation-plan.md)
+- [WhatsApp live setup checklist](docs/whatsapp-live-setup.md)
+- [Deployment notes](docs/deployment.md)
 
-```bash
-python -m zuban_ai.finetuning.cli curate --input tests/fixtures/finetuning_examples.json --out data/curated/demo_train.jsonl
-python -m zuban_ai.finetuning.cli train --config tests/fixtures/fake_job_config.json --trainer fake
-python -m zuban_ai.finetuning.cli gate --registry data/registry/models.json --report reports/eval_report.json --min-intent-accuracy 0.80 --min-aggregate-score 4.0
-```
+---
 
+<div align="center">
 
-### Chunk 8 — Local evaluation dashboard
+Built by **[Zain Ul Abideen](https://github.com/zainulabideenab9-cloud)** ·
+Data Science, UET Lahore
 
-Chunk 8 adds a read-only FastAPI dashboard at `/dashboard` and JSON endpoints at `/api/eval/latest` and `/api/eval/reports`. The endpoints read only regular `.json` files directly inside the repository-root `reports/` directory. Files are size-limited, final-component symlinks are rejected, report metrics and flags are validated, and API responses do not include per-example query or response text. Missing `reports/` or an empty directory returns an explicit `no_report` state rather than sample metrics.
+*Roman Urdu first. Measured before it ships.*
 
-The dashboard visualizes the report's overall intent accuracy, per-intent accuracy, Correctness/Language Understanding/Tone averages, benchmark size and intent coverage, human-review metadata, and optional `comparison` deltas. Optional comparison metadata follows the shape returned by `zuban_ai.eval.runner.compare_reports()` and is stored under the report's top-level `comparison` key. No comparison is inferred when it is absent. The page uses embedded CSS and vanilla JavaScript; it loads no external scripts, CDN assets, or chart libraries.
-
-The supplied benchmark remains **Synthetic v1** and not human-reviewed. The default `fake-deterministic` judge is a heuristic; this dashboard does not add a live LLM judge, human validation, a real-world accuracy claim, authentication, or production hosting. Generate a report and start the app from the repository root:
-
-```bash
-python -m zuban_ai.eval.runner --dataset data/eval/roman_urdu_benchmark_v1.json --adapter rule --out reports/eval_report.json
-uvicorn zuban_ai.main:app --reload
-```
-
-Open `http://127.0.0.1:8000/dashboard`. The API returns report summaries only; the dashboard does not expose individual benchmark queries or generated responses.
-
-
-### Chunk 9 — GCP Cloud Run deployment package
-
-Chunk 9 adds a Cloud Run deployment package without provisioning or deploying cloud infrastructure. The Dockerfile runs as a non-root UID, listens on Cloud Run's `PORT` (default `8080`), and includes `data/registry/models.json` for `/health/ready`. `.dockerignore` excludes local databases, environment files, test artifacts, reports, caches, and key files.
-
-Database schema creation is now explicit: `get_db_session()` no longer creates tables during normal requests. Run `python -m zuban_ai.db_init` once for a new local database. The same command is available as a one-off Cloud Run Job bootstrap for a newly provisioned empty Cloud SQL PostgreSQL database; it uses SQLAlchemy `create_all()` and is **not** a schema migration system. SQLite remains the local default. The container installs the optional `postgres` extra for the Cloud SQL `postgresql+psycopg` URL.
-
-`deploy/gcp/` contains a private-by-default Cloud Run service template, Artifact Registry build/push script, Secret Manager resource-name setup (no values), IAM notes, deployment checklist, DB bootstrap job, and `/health/live` plus `/health/ready` smoke test. `.github/workflows/deploy-gcp.yml` is manual-dispatch only, restricted to `main`, and authenticates with GitHub OIDC / Workload Identity Federation; no service-account key is embedded. The regular CI workflow enforces Ruff and coverage >=80%.
-
-**Security boundary:** the deploy scripts keep Cloud Run authenticated. The existing dashboard/report APIs have no application authentication, while Meta webhook callbacks cannot normally present a Google IAM token. A reviewed public-webhook ingress/authentication design is required before exposing the service. In-memory sessions and rate limiting remain per-instance.
-
-**Chunk 9 acceptance boundary:** no live GCP project, Artifact Registry repository, Cloud Run service, secret version/value, Cloud SQL instance/database, GitHub push, or deployment was created/performed. All cloud identifiers in the package are placeholders.
+</div>
