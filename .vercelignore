@@ -1,0 +1,13 @@
+pyproject.toml
+.env
+.env.*
+*.db
+*.sqlite*
+reports/
+tests/
+deploy/
+docs/
+scripts/
+data/eval/
+**/__pycache__/
+*.egg-info/
